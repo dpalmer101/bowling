@@ -5,10 +5,15 @@ import { serve } from '../../tools/serve.js';
 
 // Starts a server and Chrome for a test file. `open` loads the page, with saved data cleared unless told otherwise.
 export function browser(options = { touch: true }) {
-  let server, page;
+  let server, page, url;
   before(async () => {
     server = await serve();
+    url = `http://127.0.0.1:${server.address().port}/`;
     page = await launch(options);
+  });
+  const stopServer = () => new Promise(done => {
+    server.close(done);
+    server.closeAllConnections();
   });
   after(async () => {
     await page?.close();
@@ -17,7 +22,6 @@ export function browser(options = { touch: true }) {
   afterEach(() => assert.deepEqual(page.errors, []));
 
   const open = async ({ keep = false } = {}) => {
-    const url = `http://127.0.0.1:${server.address().port}/`;
     const ready = "document.documentElement.dataset.ready === 'true'";
     await page.goto(url);
     if (!keep) {
@@ -26,5 +30,5 @@ export function browser(options = { touch: true }) {
     }
     await page.until(ready);
   };
-  return { page: () => page, open };
+  return { page: () => page, open, stopServer };
 }

@@ -1,4 +1,5 @@
 import { BALL_RADIUS, DECK_END, HEADPIN_Z, LANE_HALF, PIN_COM } from '../core/physics/dimensions.js';
+import { Quality } from './quality.js';
 import { clamp, lookInto, mat4, multiply, perspective, placed, pose } from '../util/math.js';
 import { LANE, PARTICLES, SHADOW, SKY, SOLID } from './shaders.js';
 import { Shapes, hex } from './shapes.js';
@@ -60,6 +61,7 @@ export class Renderer {
       this.start();
       if (this.theme) this.setTheme(this.theme);
     });
+    this.quality = new Quality();
     this.start();
   }
 
@@ -102,6 +104,7 @@ export class Renderer {
       for (const b of m.buffers) gl.deleteBuffer(b);
     }
     this.meshes = [];
+    this.quality.restart();
     this.theme = theme;
     const built = theme.build();
     this.staticMesh = this.upload(built.scene);
@@ -128,7 +131,7 @@ export class Renderer {
   }
 
   resize() {
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const ratio = Math.min(window.devicePixelRatio || 1, 2) * this.quality.scale;
     const w = Math.max(1, Math.round(this.canvas.clientWidth * ratio));
     const h = Math.max(1, Math.round(this.canvas.clientHeight * ratio));
     if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }

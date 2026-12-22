@@ -9,11 +9,10 @@ const shown = selector => page().evaluate(`document.querySelector(${JSON.stringi
 const type = (selector, value) => page().evaluate(`{ const input = document.querySelector(${JSON.stringify(selector)}); input.value = ${JSON.stringify(value)}; input.dispatchEvent(new Event('input')); }`);
 const throwBall = async () => {
   await page().until("bowling.game.phase === 'aim'");
-  await page().evaluate('bowling.game.throwBall({ position: 0, direction: 0.1, power: 0.6, spin: 0 })');
+  await page().evaluate('bowling.game.speedUp = 40; bowling.game.throwBall({ position: 0, direction: 0.1, power: 0.6, spin: 0 })');
   await page().until("bowling.game.phase === 'aim' || bowling.game.phase === 'over'");
 };
 const playOut = async () => {
-  await page().evaluate('bowling.game.speedUp = 40');
   while (await page().evaluate("bowling.game.phase !== 'over'")) await throwBall();
 };
 
@@ -49,7 +48,6 @@ test('a game carries on after the page is reloaded', async () => {
   await open();
   await click('[value=jungle]');
   await click('#play');
-  await page().evaluate('bowling.game.speedUp = 40');
   await throwBall();
   const rolls = 'JSON.stringify(bowling.game.match.players)';
   const before = await page().evaluate(rolls);
@@ -86,6 +84,7 @@ test('damaged saved data is ignored', async () => {
 
 test('settings and names are remembered', async () => {
   await open();
+  await type('#players input', 'Ann');
   await click('[data-open=settings]');
   await click('[data-setting=sound]');
   await click('[data-setting=buttons]');
@@ -258,6 +257,5 @@ test('sound starts with the first key press and plays without errors', async () 
   await page().key('Tab');
   await page().until("bowling.sound.audio?.state === 'running'");
   await click('#play');
-  await page().evaluate('bowling.game.speedUp = 40');
   await throwBall();
 });

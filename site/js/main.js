@@ -179,20 +179,25 @@ function start() {
   for (const type of ['pointerup', 'keydown']) window.addEventListener(type, () => sound.unlock());
   $('#title').textContent = brand.name;
 
-  globalThis.bowling = { game, controls, director, renderer, library, sound };
+  const app = globalThis.bowling = { game, controls, director, renderer, library, sound };
   apply();
   toMenu();
 
-  let last = performance.now();
-  requestAnimationFrame(function loop(now) {
-    // A hidden tab stops the loop, so cap the gap instead of fast-forwarding when it returns.
-    const dt = Math.min(0.05, (now - last) / 1000);
-    last = now;
+  app.advance = dt => {
     if (!game.paused) controls.tick(dt);
     game.aimFrom(controls.values);
     game.tick(dt);
     hud.tick();
     director.draw(game, dt, controls);
+  };
+  let last = performance.now();
+  requestAnimationFrame(function loop(now) {
+    // A hidden tab stops the loop, so cap the gap instead of fast-forwarding when it returns.
+    const gap = (now - last) / 1000;
+    const dt = Math.min(0.05, gap);
+    last = now;
+    if (gap < 1) renderer.quality.measure(gap);
+    if (!app.stepped) app.advance(dt); // the gallery tool steps through frames itself
     requestAnimationFrame(loop);
   });
 }
@@ -200,6 +205,8 @@ function start() {
 try {
   start();
   document.documentElement.dataset.ready = 'true';
+  // Only on the published site, so changes show at once when developing.
+  if (location.protocol === 'https:') navigator.serviceWorker?.register('sw.js');
 } catch (error) {
   const problem = $('#problem');
   problem.hidden = false;

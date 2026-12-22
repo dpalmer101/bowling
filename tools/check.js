@@ -78,6 +78,13 @@ const page = readFileSync(join(ROOT, 'site/index.html'), 'utf8');
 for (const text of [`<title>${brand.name}</title>`, `content="${brand.description}"`, brand.copyright]) {
   if (!page.includes(text)) problems.push(`site/index.html does not match brand.js: ${text}`);
 }
+const manifest = JSON.parse(readFileSync(join(ROOT, 'site/manifest.webmanifest'), 'utf8'));
+if (manifest.name !== brand.name || manifest.short_name !== brand.name || manifest.description !== brand.description) problems.push('site/manifest.webmanifest does not match brand.js');
+
+// A file missing from this list would break the game offline.
+const expected = ['./', ...site.map(f => relative(join(ROOT, 'site'), f)).filter(f => f !== 'sw.js' && f !== 'index.html')].sort();
+const listed = [...readFileSync(join(ROOT, 'site/sw.js'), 'utf8').matchAll(/^  '([^']+)',$/gm)].map(m => m[1]);
+if (expected.join() !== listed.join()) problems.push(`the file list in site/sw.js should be:\n${expected.map(f => `  '${f}',`).join('\n')}`);
 
 const bytes = site.reduce((n, f) => n + statSync(f).size, 0);
 if (bytes > MAX_SITE_BYTES) problems.push(`site is ${bytes} bytes, over the ${MAX_SITE_BYTES} limit`);
