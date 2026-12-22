@@ -83,13 +83,15 @@ test('damaged saved data is ignored', async () => {
   await page().until("bowling.game.phase === 'aim'");
 });
 
-test('settings are remembered', async () => {
+test('settings and names are remembered', async () => {
   await open();
   await click('[data-open=settings]');
   await click('[data-setting=sound]');
   await click('[data-setting=buttons]');
   await click('#settings [data-close]');
+  await type('#players input', 'Ann');
   await open({ keep: true });
+  assert.equal(await page().evaluate("document.querySelector('#players input').value"), 'Ann');
   await click('#play');
   await page().until("!document.querySelector('#steps').hidden");
   assert.equal(await page().evaluate('bowling.sound.on'), false);
