@@ -80,7 +80,8 @@ button:disabled { opacity: 0.35; cursor: default; }
   transition: opacity 0.2s;
 }
 #banner.show { opacity: 1; }
-#banner.big { background: none; color: var(--accent); font-size: min(17vw, 6rem); line-height: 1.1; text-shadow: 0 4px 0 var(--on-accent), 0 0 18px #000a; animation: pop 0.45s cubic-bezier(0.2, 1.8, 0.4, 1); }
+#banner.big { background: none; color: var(--accent); font-size: min(17vw, 6rem); line-height: 1.1; text-shadow: 0 4px 0 var(--on-accent), 0 0 18px #000a; }
+#banner.show.big { animation: pop 0.45s cubic-bezier(0.2, 1.8, 0.4, 1); }
 @keyframes pop { from { transform: scale(0.2) rotate(-14deg); } to { transform: none; } }
 
 #readout, #hint { padding: 4px 12px; border-radius: var(--radius); background: var(--panel); font-size: 0.95rem; text-align: center; }

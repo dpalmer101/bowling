@@ -62,6 +62,21 @@ test('trying to throw while paused does nothing, and play carries on afterwards'
   await page().until("bowling.game.phase !== 'aim'");
 });
 
+test('strike text keeps its style while it fades, and pops up again next time', async () => {
+  await play();
+  const banner = property => page().evaluate(`getComputedStyle(document.querySelector('#banner')).${property}`);
+  await page().evaluate('bowling.game.speedUp = 40');
+  for (let ball = 0; ball < 2; ball++) {
+    await settle();
+    await page().evaluate("bowling.game.throwBall({ position: 0, direction: 0, power: 1, spin: 0 }); bowling.game.sim.standing = () => 0");
+    await page().until("document.querySelector('#banner').className === 'show big'");
+    assert.equal(await banner('animationName'), 'pop');
+    const size = await banner('fontSize');
+    await page().until("!document.querySelector('#banner').classList.contains('show')");
+    assert.deepEqual([await banner('fontSize'), await banner('backgroundColor'), await banner('animationName')], [size, 'rgba(0, 0, 0, 0)', 'none']);
+  }
+});
+
 test('a whole game plays through to the end', async () => {
   await play();
   await page().evaluate('bowling.game.speedUp = 40');
