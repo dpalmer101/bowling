@@ -89,6 +89,25 @@ test('a whole game plays through to the end', async () => {
   assert.ok(await page().evaluate('Number(document.querySelector("#frames li:last-child .total").textContent)') > 20);
 });
 
+test('the alley carries on below a page that is shorter than the screen, without moving the ball', async () => {
+  await play();
+  // Where the ball is drawn, in pixels from the top, and whether anything is drawn in the bottom row.
+  const look = () => page().evaluate(`{
+    const { renderer, director, game, controls } = bowling, { canvas, gl, camera } = renderer, { x, y, z } = game.sim.ball;
+    director.draw(game, 10, controls);
+    const row = new Uint8Array(canvas.width * 4);
+    gl.readPixels(0, 0, canvas.width, 1, gl.RGBA, gl.UNSIGNED_BYTE, row);
+    const at = r => camera[r] * x + camera[r + 4] * y + camera[r + 8] * z + camera[r + 12];
+    ({ ball: (1 - at(1) / at(3)) / 2 * canvas.clientHeight, filled: row.every((v, i) => i % 4 || v + row[i + 1] + row[i + 2] > 60), below: canvas.getBoundingClientRect().bottom - innerHeight });
+  }`);
+  const before = await look();
+  await page().evaluate("document.querySelector('#stage').style.height = 'calc(100% + 100px)'");
+  const after = await look();
+  assert.ok(Math.abs(after.ball - before.ball) < 1, `moved from ${before.ball} to ${after.ball}`);
+  assert.equal(after.below, 100);
+  assert.ok(after.filled);
+});
+
 test('nothing covers the ball while aiming, upright or sideways', async () => {
   const covered = () => page().evaluate(`{
     const { camera } = bowling.renderer, { x, y, z } = bowling.game.sim.ball;

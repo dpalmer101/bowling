@@ -67,7 +67,7 @@ export default {
   id: 'classic',
   name: 'Classic Alley',
   words: { strike: 'Strike!', spare: 'Spare!', gutter: 'Gutter!' },
-  ui: { ink: '#fff6df', panel: '#2a0c10e6', accent: '#ffd166', 'on-accent': '#2a0c10', font: "Georgia, 'Times New Roman', serif" },
+  ui: { floor: '#e8a857', ink: '#fff6df', panel: '#2a0c10e6', accent: '#ffd166', 'on-accent': '#2a0c10', font: "Georgia, 'Times New Roman', serif" },
   sound: { wave: 'triangle', pin: 900, ring: 0.07, noise: 0.6, roll: 240, strike: [60, 64, 67, 72, 76, 72, 79], spare: [64, 67, 72], gutter: [55, 51] },
   sky: { top: '#0f5a5c', middle: '#1f8a8c', bottom: '#37b3ae', fog: '#1c6f70', haze: 0.018 },
   light: { from: [-0.35, 1, -0.55], colour: '#8c8069', above: '#a89f92', below: '#6b4a40' },

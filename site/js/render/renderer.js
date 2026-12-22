@@ -191,11 +191,16 @@ export class Renderer {
     const { width: w, height: h } = this.canvas;
     gl.viewport(0, 0, w, h);
 
+    // The canvas can run off the bottom of the page. Only the part above that is framed; the rest just shows more floor.
+    const framed = Math.min(1, document.documentElement.clientHeight / this.canvas.clientHeight);
+
     // A tall phone would only see a sliver of the scene, so narrow screens get a wider view.
-    const aspect = w / h;
+    const aspect = w / (h * framed);
     const fov = 2 * Math.atan(Math.tan(frame.fov / 2) * Math.max(1, 0.62 / aspect));
     const { eye, look } = frame;
     perspective(this.projection, fov, aspect, 0.1, 90);
+    this.projection[5] *= framed;
+    this.projection[9] = framed - 1;
     lookInto(this.view, eye, look);
     multiply(this.camera, this.projection, this.view);
 
@@ -211,6 +216,7 @@ export class Renderer {
     gl.uniform3fv(s.uTop, c.top);
     gl.uniform3fv(s.uMiddle, c.middle);
     gl.uniform3fv(s.uBottom, c.bottom);
+    gl.uniform1f(s.uFramed, framed);
     const t = Math.tan(fov / 2);
     gl.uniform4f(s.uCamera, t * aspect, t, Math.atan2(look[1] - eye[1], Math.hypot(look[0] - eye[0], look[2] - eye[2])), Math.atan2(look[0] - eye[0], look[2] - eye[2]));
     gl.uniform1f(s.uTime, frame.calm ? 0 : frame.time);
@@ -234,7 +240,7 @@ export class Renderer {
     gl.disable(gl.BLEND);
     this.use(this.solid, frame);
     this.actors(frame);
-    this.drawParticles(frame, h);
+    this.drawParticles(frame, h * framed);
   }
 
   shadows(frame) {
