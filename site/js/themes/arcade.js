@@ -130,7 +130,7 @@ export default {
   id: 'arcade',
   name: '8-Bit Arcade',
   words: { strike: '1UP!', spare: 'Combo!', gutter: 'Miss!' },
-  ui: { floor: '#d98a4e', ink: WHITE, panel: '#110f2aee', accent: GOLD, 'on-accent': '#110f2a', font: "'Courier New', monospace", radius: '0px' },
+  ui: { ink: WHITE, panel: '#110f2aee', accent: GOLD, 'on-accent': '#110f2a', font: "'Courier New', monospace", radius: '0px' },
   sound: { wave: 'square', pin: 660, ring: 0.05, noise: 0.25, roll: 300, tuneVolume: 0.09, strike: [72, 76, 79, 84, 79, 84, 88], spare: [72, 79, 84], gutter: [55, 50, 45] },
   sky: { top: '#120e34', middle: '#43268a', bottom: '#d0588c', fog: '#4a2c86', haze: 0.016, stars: 0.8 },
   light: { from: [-0.4, 1, -0.7], colour: '#8f86a8', above: '#8a84b0', below: '#554c80' },
