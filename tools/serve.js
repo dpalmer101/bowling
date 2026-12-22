@@ -61,11 +61,11 @@ export function serve({ root = SITE, port = 0, host = '127.0.0.1' } = {}) {
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const lan = process.argv.includes('--lan');
-  const port = Number(process.env.PORT ?? 8080);
+  const port = Number(process.env.PORT ?? 47310);
   try {
     await serve({ port, host: lan ? '0.0.0.0' : '127.0.0.1' });
   } catch (e) {
-    console.error(e.code === 'EADDRINUSE' ? `Port ${port} is in use. Try PORT=8081 npm start` : e.message);
+    console.error(e.code === 'EADDRINUSE' ? `Port ${port} is in use. Try PORT=47311 npm start` : e.message);
     process.exit(1);
   }
   console.log(`Bowling is running at http://localhost:${port}`);
