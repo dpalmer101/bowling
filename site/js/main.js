@@ -179,7 +179,7 @@ function start() {
   for (const type of ['pointerup', 'keydown']) window.addEventListener(type, () => sound.unlock());
   $('#title').textContent = brand.name;
 
-  const app = globalThis.bowling = { game, controls, renderer, library, sound };
+  globalThis.bowling = { game, controls, director, renderer, library, sound };
   apply();
   toMenu();
 

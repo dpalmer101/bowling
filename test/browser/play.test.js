@@ -92,7 +92,9 @@ test('nothing covers the ball while aiming, upright or sideways', async () => {
       if (buttons) await page().key('ArrowRight');
       for (const position of [-1, 1]) {
         await page().evaluate(`bowling.controls.values.position = ${position}`);
-        await page().wait(700);
+        // Two frames for the page to catch up, then the camera skips to where it is heading.
+        await page().evaluate('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))');
+        await page().evaluate('bowling.director.draw(bowling.game, 10, bowling.controls)');
         assert.deepEqual(await covered(), [], `${width}x${height}, buttons ${buttons}, position ${position}`);
       }
     }
