@@ -82,7 +82,7 @@ export class Controls {
     this.pointer = null;
     if (!this.enabled) return;
     this.points.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
-    const swipe = readSwipe(this.points, this.surface.clientHeight);
+    const swipe = readSwipe(this.points, document.documentElement.clientHeight);
     if (swipe) this.onThrow({ position: this.values.position, ...swipe });
   }
 
