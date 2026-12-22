@@ -65,7 +65,8 @@ export class Hud {
     banner.textContent = text;
     banner.className = big ? 'show big' : 'show';
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => { banner.className = ''; }, ms);
+    // Only `show` goes, so big text stays big while it fades out.
+    this.timer = setTimeout(() => banner.classList.remove('show'), ms);
   }
 
   readout(launch) {
