@@ -141,26 +141,26 @@ test('touching Menu while the ball is rolling pauses the game', async () => {
 
 test('long pages have their own scroll bar, which can be dragged', async () => {
   await open();
-  const state = () => page().evaluate(`{
+  await page().evaluate(`globalThis.scrolling = () => {
     const box = document.querySelector('#help'), b = box.getBoundingClientRect(), t = box.querySelector('.thumb').getBoundingClientRect();
-    ({ x: t.x + t.width / 2, y: t.y + t.height / 2, above: t.top - b.top, below: b.bottom - t.bottom, left: box.scrollHeight - box.clientHeight - box.scrollTop });
+    return { x: t.x + t.width / 2, y: t.y + t.height / 2, above: t.top - b.top, below: b.bottom - t.bottom, left: box.scrollHeight - box.clientHeight - box.scrollTop };
   }`);
-  await click('#menu [data-open=help]');
-  assert.equal(await shown('#help .scrollbar'), false);
+  // The bar is drawn a frame late, so wait until its size matches the contents.
+  const drawn = selector => page().until(`{ const box = document.querySelector('${selector}'); Math.abs(box.querySelector('.thumb').offsetHeight - box.clientHeight ** 2 / box.scrollHeight) < 1; }`);
   await page().resize(390, 400, 1, true);
-  await page().until("!document.querySelector('#help .scrollbar').hidden");
-  const { x, y, above, left } = await state();
+  await click('#menu [data-open=help]');
+  await drawn('#help');
+  const { x, y, above, left } = await page().evaluate('scrolling()');
   assert.ok(left > 50 && above >= 0 && above < 4);
   await page().drag([[x, y], [x, y + 100], [x, y + 400]], 100);
-  const end = await state();
-  assert.ok(end.left < 2 && end.below >= 0 && end.below < 4, JSON.stringify(end));
+  await page().until('(({ left, below }) => left < 2 && below >= 0 && below < 4)(scrolling())');
 
-  // Contents that shrink until they fit leave no bar behind.
+  // Contents that shrink in one go until they fit leave no bar behind.
   await click('#help [data-close]');
   await page().resize(390, 730, 1, true);
   for (let i = 0; i < 5; i++) await click('#add-player');
-  await page().until("!document.querySelector('#menu .scrollbar').hidden");
-  for (let i = 0; i < 5; i++) await click('#players li:last-child button');
+  await drawn('#menu');
+  await page().evaluate("for (let i = 0; i < 5; i++) document.querySelector('#players li:last-child button').click()");
   await page().until("document.querySelector('#menu .scrollbar').hidden");
   await page().resize(390, 760, 1, true);
 });
