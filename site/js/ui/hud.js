@@ -4,6 +4,10 @@ import { $, el } from '../util/dom.js';
 
 const STEP_NAMES = { position: 'Position', direction: 'Direction', power: 'Speed', spin: 'Spin' };
 const PIN_ROWS = [[7, 8, 9, 10], [4, 5, 6], [2, 3], [1]];
+const HINTS = {
+  touch: 'Drag to move, then swipe up to throw. Curve the swipe to spin.',
+  mouse: 'Drag to move and swipe up to throw, or use the arrow keys and Space.',
+};
 const MPH = 2.23694;
 
 function frameCells(frames, active) {
@@ -48,7 +52,7 @@ export class Hud {
     $('#player').textContent = current.name;
     $('#frames').replaceChildren(...frameCells(current.frames, frame));
     $('#others').replaceChildren(...(match.players.length < 2 ? [] : match.players.map((p, i) =>
-      el('li', { class: i === player ? 'me' : '' }, el('span', {}, p.name), ' ', el('b', {}, String(currentScore(p.frames)))))));
+      el('li', { class: i === player ? 'me' : '' }, el('span', {}, p.name), el('b', {}, String(currentScore(p.frames)))))));
   }
 
   rack(mask) {
@@ -67,17 +71,20 @@ export class Hud {
   readout(launch) {
     const { speed, spin } = launch ?? {};
     const turn = Math.round(Math.abs(spin) * 100);
-    $('#readout').textContent = launch && `${(speed * MPH).toFixed(1)} mph, ${turn ? `${turn}% spin ${spin < 0 ? 'left' : 'right'}` : 'no spin'}`;
+    $('#readout').textContent = launch ? `${(speed * MPH).toFixed(1)} mph, ${turn ? `${turn}% spin ${spin < 0 ? 'left' : 'right'}` : 'no spin'}` : '';
   }
 
-  hint(text) { $('#hint').textContent = text; }
+  clearHint() { $('#hint').textContent = ''; }
+
+  showHint() { $('#hint').textContent = HINTS[matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse']; }
 
   // Called every frame, so it only touches the page when something has changed.
   tick() {
     const { enabled, mode, steps } = this.controls;
     const step = enabled && mode === 'steps' ? steps.step : null;
-    if (step !== this.shownStep) {
-      this.shownStep = step;
+    const shown = `${step} ${steps.moving}`;
+    if (shown !== this.shownStep) {
+      this.shownStep = shown;
       this.steps.hidden = !step;
       this.root.classList.toggle('stepping', Boolean(step));
       if (step) {

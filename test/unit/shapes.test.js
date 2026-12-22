@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { lookInto, mat4, multiply, perspective, placed } from '../../site/js/util/math.js';
 import { Shapes } from '../../site/js/render/shapes.js';
-import classic from '../../site/js/themes/classic.js';
+import { THEMES } from '../../site/js/themes/index.js';
 
 // Faces are culled by winding, so every triangle must agree with its normals.
+// Returns the sum of the triangles' areas by direction, which cancels out if the shape has no holes.
 function checkWinding(shapes, name) {
   const v = i => shapes.points.slice(i * 10, i * 10 + 6);
   let wrong = 0;
+  const total = [0, 0, 0];
   for (let i = 0; i < shapes.indices.length; i += 3) {
     const [a, b, c] = shapes.indices.slice(i, i + 3).map(v);
     const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
@@ -16,8 +18,10 @@ function checkWinding(shapes, name) {
     const n = [u[2] * w[1] - u[1] * w[2], u[0] * w[2] - u[2] * w[0], u[1] * w[0] - u[0] * w[1]];
     const facing = [3, 4, 5].reduce((sum, k) => sum + n[k - 3] * (a[k] + b[k] + c[k]), 0);
     if (facing < -1e-9) wrong++;
+    n.forEach((value, k) => { total[k] += value; });
   }
   assert.equal(wrong, 0, `${name}: ${wrong} triangles face the wrong way`);
+  return total;
 }
 
 test('shapes face outwards', () => {
@@ -29,13 +33,14 @@ test('shapes face outwards', () => {
   checkWinding(new Shapes().cutout([[0, 0], [1, 0], [0, 1]], '#ffffff', { depth: 1 }), 'cutout');
 });
 
-for (const theme of [classic]) {
+for (const theme of THEMES) {
   test(`${theme.name} builds valid meshes`, () => {
     const { moving, ...meshes } = theme.build();
     for (const [name, shapes] of [...Object.entries(meshes), ...moving.map((m, i) => [`moving ${i}`, m.shapes])]) {
       assert.ok(shapes.indices.length > 0, name);
       assert.ok(shapes.points.every(Number.isFinite), `${name} has only real numbers`);
-      checkWinding(shapes, name);
+      const total = checkWinding(shapes, name);
+      if (name === 'pin' || name === 'ball') assert.ok(Math.hypot(...total) < 1e-6, `${name} has a hole`);
       const { vertices, indices } = shapes.pack();
       assert.ok(indices.every(i => i < vertices.byteLength / 20));
     }

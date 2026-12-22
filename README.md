@@ -19,6 +19,11 @@ A ten pin bowling game that runs entirely in the browser, with no third-party de
 
 Backspace goes back a step, and P or Escape pauses.
 
+## Stats and saved games
+
+Finished one-player games are added to the stats page, with bumper games kept apart. An unfinished game can be
+continued from the menu. All of this stays in your browser: use **Stats > Save backup** to keep a copy.
+
 ## Run it
 
 You need [Node.js](https://nodejs.org) 22 or later. There is nothing to install.

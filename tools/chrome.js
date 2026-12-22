@@ -20,15 +20,18 @@ export async function launch({ width = 390, height = 760, scale = 1, touch = fal
   const args = [
     '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
     '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio',
-    '--autoplay-policy=no-user-gesture-required', '--enable-precise-memory-info',
   ];
   // CI machines have no GPU, and Ubuntu runners block Chrome's sandbox.
   if (process.env.CI) args.push('--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox');
   const proc = spawn(binary, [...args, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  // Without this, a script that fails partway leaves Chrome running.
+  const stop = () => proc.kill('SIGKILL');
+  process.once('exit', stop);
   const cleanUp = async () => {
+    process.off('exit', stop);
     if (proc.exitCode === null && proc.signalCode === null) {
       const exited = new Promise(ok => proc.once('exit', ok));
-      proc.kill('SIGKILL');
+      stop();
       await exited;
     }
     await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

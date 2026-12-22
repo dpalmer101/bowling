@@ -64,7 +64,7 @@ export function hood(s, colour, trim, { glow = 0, y = 0.72, height = 0.55 } = {}
   s.box(WALL_X * 2 + 0.34, 0.05, 0.16, trim, { at: [0, y + height, z], glow });
 }
 
-export const roundPin = (colour, options = {}) => new Shapes().lathe(refine(PIN_PROFILE), 18, colour, options);
+export const roundPin = (colour, options = {}) => new Shapes().lathe([[0, 0], ...refine(PIN_PROFILE)], 18, colour, options);
 
 // Smooths the outline, and adds enough rings for painted stripes to keep crisp edges.
 function refine(outline) {

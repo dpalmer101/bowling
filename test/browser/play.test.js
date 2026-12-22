@@ -1,83 +1,98 @@
 import assert from 'node:assert/strict';
-import { after, afterEach, before, test } from 'node:test';
-import { launch } from '../../tools/chrome.js';
-import { serve } from '../../tools/serve.js';
+import { test } from 'node:test';
+import { browser } from './helpers.js';
 
-let server, page;
-before(async () => {
-  server = await serve();
-  page = await launch({ touch: true });
-});
-after(async () => {
-  await page?.close();
-  server?.close();
-});
-afterEach(() => assert.deepEqual(page.errors, []));
-
-const open = async () => {
-  await page.goto(`http://127.0.0.1:${server.address().port}/`);
-  await page.until("document.documentElement.dataset.ready === 'true' && bowling.game.phase === 'aim'", 5000).catch(e => { throw new Error(`${e.message}\n${page.errors.join('\n')}`); });
+const { page, open } = browser();
+const play = async () => {
+  await open();
+  await page().evaluate("document.querySelector('#play').click()");
 };
-const rolls = () => page.evaluate('bowling.game.match.players[0].frames.flat().length');
-const settle = () => page.until("bowling.game.phase === 'aim' || bowling.game.phase === 'over'");
+const rolls = () => page().evaluate('bowling.game.match.players[0].frames.flat().length');
+const settle = () => page().until("bowling.game.phase === 'aim' || bowling.game.phase === 'over'");
 
 test('shows the copyright line', async () => {
   await open();
-  assert.match(await page.evaluate('document.body.innerText'), /© 2026 Dan Palmer/);
+  assert.match(await page().evaluate('document.body.innerText'), /© 2026 Dan Palmer/);
 });
 
 test('swiping up throws the ball and scores it', async () => {
-  await open();
-  await page.swipe([[195, 640], [196, 600], [197, 520], [198, 430], [199, 340]], 120);
-  await page.until("bowling.game.phase !== 'aim'");
-  const { angle, speed } = await page.evaluate('bowling.launch');
+  await play();
+  await page().swipe([[195, 640], [196, 600], [197, 520], [198, 430], [199, 340]], 120);
+  await page().until("bowling.game.phase !== 'aim'");
+  const { angle, speed } = await page().evaluate('bowling.launch');
   assert.ok(angle > 0 && angle < 0.01 && speed > 5);
   await settle();
   assert.equal(await rolls(), 1);
 });
 
 test('dragging sideways moves the ball without throwing it', async () => {
-  await open();
-  await page.swipe([[195, 640], [220, 641], [260, 640], [290, 640]], 120);
-  assert.equal(await page.evaluate('bowling.game.phase'), 'aim');
-  assert.ok(await page.evaluate('bowling.controls.values.position') > 0.4);
+  await play();
+  await page().swipe([[195, 640], [220, 641], [260, 640], [290, 640]], 120);
+  assert.equal(await page().evaluate('bowling.game.phase'), 'aim');
+  assert.ok(await page().evaluate('bowling.controls.values.position') > 0.4);
 });
 
 test('a mouse can throw too', async () => {
-  await open();
-  await page.drag([[195, 640], [195, 560], [195, 460], [195, 360]], 120);
-  await page.until("bowling.game.phase !== 'aim'");
+  await play();
+  await page().drag([[195, 640], [195, 560], [195, 460], [195, 360]], 120);
+  await page().until("bowling.game.phase !== 'aim'");
 });
 
 test('the keyboard sets position, direction, speed and spin in turn', async () => {
-  await open();
-  await page.key('ArrowRight');
-  await page.until("!document.querySelector('#steps').hidden");
+  await play();
+  await page().key('ArrowRight');
+  await page().until("!document.querySelector('#steps').hidden");
   for (const step of ['Position', 'Direction', 'Speed', 'Spin']) {
-    await page.until(`document.querySelector('#step-name').textContent === '${step}'`);
-    await page.key(' ', 'Space');
+    await page().until(`document.querySelector('#step-name').textContent === '${step}'`);
+    await page().key(' ', 'Space');
   }
-  await page.until("bowling.game.phase === 'roll'");
+  await page().until("bowling.game.phase === 'roll'");
 });
 
 test('trying to throw while paused does nothing, and play carries on afterwards', async () => {
-  await open();
-  await page.key('p', 'KeyP');
-  await page.swipe([[195, 640], [195, 500], [195, 360]], 120);
-  assert.equal(await page.evaluate('bowling.game.phase'), 'aim');
-  await page.key('p', 'KeyP');
-  await page.swipe([[195, 640], [195, 500], [195, 360]], 120);
-  await page.until("bowling.game.phase !== 'aim'");
+  await play();
+  await page().key('p', 'KeyP');
+  await page().swipe([[195, 640], [195, 500], [195, 360]], 120);
+  assert.equal(await page().evaluate('bowling.game.phase'), 'aim');
+  await page().key('p', 'KeyP');
+  await page().swipe([[195, 640], [195, 500], [195, 360]], 120);
+  await page().until("bowling.game.phase !== 'aim'");
 });
 
 test('a whole game plays through to the end', async () => {
-  await open();
-  await page.evaluate('bowling.game.speedUp = 40');
+  await play();
+  await page().evaluate('bowling.game.speedUp = 40');
   for (let ball = 0; ball < 21; ball++) {
     await settle();
-    if (await page.evaluate("bowling.game.phase === 'over'")) break;
-    await page.evaluate(`bowling.game.throwBall({ position: 0, direction: ${(ball % 5) / 10 - 0.2}, power: 0.6, spin: 0 })`);
+    if (await page().evaluate("bowling.game.phase === 'over'")) break;
+    await page().evaluate(`bowling.game.throwBall({ position: 0, direction: ${(ball % 5) / 10 - 0.2}, power: 0.6, spin: 0 })`);
   }
-  await page.until("bowling.game.phase === 'over'");
-  assert.ok(await page.evaluate('Number(document.querySelector("#frames li:last-child .total").textContent)') > 20);
+  await page().until("bowling.game.phase === 'over'");
+  assert.ok(await page().evaluate('Number(document.querySelector("#frames li:last-child .total").textContent)') > 20);
+});
+
+test('nothing covers the ball while aiming, upright or sideways', async () => {
+  const covered = () => page().evaluate(`{
+    const { camera } = bowling.renderer, { x, y, z } = bowling.game.sim.ball;
+    const at = (r, dx, dy) => camera[r] * (x + dx) + camera[r + 4] * (y + dy) + camera[r + 8] * z + camera[r + 12];
+    const spot = (dx, dy) => [(1 + at(0, dx, dy) / at(3, dx, dy)) / 2 * innerWidth, (1 - at(1, dx, dy) / at(3, dx, dy)) / 2 * innerHeight];
+    const edges = [[0, -0.108], [0, 0.108], [-0.108, 0], [0.108, 0]].map(([dx, dy]) => spot(dx, dy));
+    ['#hud header', '#hint', '#steps'].filter(selector => {
+      const r = document.querySelector(selector).getBoundingClientRect();
+      return edges.some(([px, py]) => px > r.left && px < r.right && py > r.top && py < r.bottom);
+    });
+  }`);
+  for (const [width, height] of [[390, 760], [667, 375], [568, 320]]) {
+    await page().resize(width, height, 1, true);
+    for (const buttons of [false, true]) {
+      await play();
+      if (buttons) await page().key('ArrowRight');
+      for (const position of [-1, 1]) {
+        await page().evaluate(`bowling.controls.values.position = ${position}`);
+        await page().wait(700);
+        assert.deepEqual(await covered(), [], `${width}x${height}, buttons ${buttons}, position ${position}`);
+      }
+    }
+  }
+  await page().resize(390, 760, 1, true);
 });

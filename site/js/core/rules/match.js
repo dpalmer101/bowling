@@ -3,10 +3,14 @@ import { FRAMES, FULL, GUTTER, currentScore, frameDone, nextRack, validFrames } 
 export const MAX_PLAYERS = 6;
 export const MAX_NAME = 12;
 
+// Ids are creation times. A finished match keeps its id in the stats, so it can never be counted twice.
+export const validId = id => Number.isSafeInteger(id) && id > 0 && id <= 8.64e15;
+
 // Match state is plain JSON, so it can be saved after every ball.
-export function createMatch({ players, theme }) {
+export function createMatch({ players, theme, id = Date.now() }) {
   if (!players.length || players.length > MAX_PLAYERS) throw new RangeError(`1 to ${MAX_PLAYERS} players`);
   return {
+    id,
     theme,
     players: players.map(({ name, bumpers = false }, i) => ({
       name: String(name ?? '').trim().slice(0, MAX_NAME) || `Player ${i + 1}`,
@@ -44,7 +48,7 @@ export function ranking(match) {
 }
 
 export function validMatch(match, themes) {
-  if (!match || !themes.includes(match.theme) || !Array.isArray(match.players)) return false;
+  if (!match || !validId(match.id) || !themes.includes(match.theme) || !Array.isArray(match.players)) return false;
   if (!match.players.length || match.players.length > MAX_PLAYERS) return false;
   if (!match.players.every(p => p && typeof p.bumpers === 'boolean' && typeof p.name === 'string' && p.name.length <= MAX_NAME && validFrames(p.frames))) return false;
   // Nobody can be ahead of the player whose turn it is.

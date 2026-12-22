@@ -100,3 +100,14 @@ test('pins lying head to head touch', () => {
   sim.pinAgainstPin(p, q);
   assert.equal(sim.used, 1);
 });
+
+test('full spin crosses the lane at any speed, and gentle spin does not', () => {
+  const finalX = (speed, spin) => {
+    const sim = new Sim({ rack: 0 });
+    sim.throw({ x: MAX_X, angle: 0, speed, spin });
+    while (sim.phase === 'rolling' && sim.ball.z < HEADPIN_Z) sim.step();
+    return sim.ball.x;
+  };
+  for (const speed of [SPEED_RANGE[0], 8, SPEED_RANGE[1]]) assert.ok(finalX(speed, -1) < -0.35, `${speed} m/s ended at ${finalX(speed, -1)}`);
+  assert.ok(finalX(8, -0.25) > 0 && finalX(8, -0.25) < 0.3);
+});

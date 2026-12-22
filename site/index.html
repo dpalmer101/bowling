@@ -13,11 +13,34 @@
 <body>
   <canvas id="stage" aria-label="Bowling lane"></canvas>
 
-  <div id="hud">
+  <main id="menu" class="sheet">
+    <h1 id="title">Bowling</h1>
+    <section>
+      <button id="continue" type="button" class="primary" hidden>Continue game</button>
+      <fieldset>
+        <legend>Players</legend>
+        <ul id="players"></ul>
+        <button id="add-player" type="button">Add player</button>
+        <p id="solo-note" class="small"></p>
+      </fieldset>
+      <fieldset>
+        <legend>Theme</legend>
+        <div id="themes"></div>
+      </fieldset>
+      <button id="play" type="button" class="primary">New game</button>
+    </section>
+    <div class="row">
+      <button type="button" data-open="stats">Stats</button>
+      <button type="button" data-open="settings">Settings</button>
+      <button type="button" data-open="help">How to play</button>
+    </div>
+  </main>
+
+  <div id="hud" hidden>
     <header>
       <div class="bar">
-        <h1 id="player"></h1>
-        <button id="pause" type="button" aria-label="Pause">II</button>
+        <h2 id="player"></h2>
+        <button id="pause" type="button">Menu</button>
       </div>
       <ol id="frames" aria-label="Score sheet"></ol>
       <ul id="others" aria-label="All players"></ul>
@@ -37,6 +60,68 @@
     </div>
     <p id="hint"></p>
   </div>
+
+  <dialog id="paused" class="sheet" aria-labelledby="paused-title">
+    <h2 id="paused-title">Paused</h2>
+    <div class="stack">
+      <button type="button" class="primary" data-close>Resume</button>
+      <button type="button" data-open="settings">Settings</button>
+      <button type="button" data-open="help">How to play</button>
+      <button id="quit" type="button">Save and leave</button>
+    </div>
+  </dialog>
+
+  <dialog id="over" class="sheet" aria-labelledby="over-title">
+    <h2 id="over-title" tabindex="-1" autofocus></h2>
+    <ol id="ranking"></ol>
+    <p id="over-note"></p>
+    <div class="row">
+      <button id="again" type="button" class="primary">Play again</button>
+      <button type="button" data-open="stats">Stats</button>
+      <button id="to-menu" type="button">Menu</button>
+    </div>
+  </dialog>
+
+  <dialog id="settings" class="sheet" aria-labelledby="settings-title">
+    <h2 id="settings-title" tabindex="-1" autofocus>Settings</h2>
+    <div class="stack">
+      <label>Theme <select id="theme-select"></select></label>
+      <label class="check"><input type="checkbox" data-setting="sound"> Sound</label>
+      <label class="check"><input type="checkbox" data-setting="buttons"> Throw with buttons instead of swiping</label>
+      <label class="check"><input type="checkbox" data-setting="timed"> Moving meters for speed and spin</label>
+      <label class="check"><input type="checkbox" data-setting="calm"> Reduce motion</label>
+      <button type="button" class="primary" data-close>Done</button>
+    </div>
+  </dialog>
+
+  <dialog id="help" class="sheet" aria-labelledby="help-title">
+    <h2 id="help-title" tabindex="-1" autofocus>How to play</h2>
+    <h3>Touch or mouse</h3>
+    <p>Drag the ball sideways to move it. Swipe up to throw: the angle sets the direction and a faster swipe throws harder. Curve the swipe and the ball spins back the other way.</p>
+    <h3>Keyboard</h3>
+    <p>Use the left and right arrows to set the position, then press Space. Set the direction the same way, then press Space to stop the speed and spin meters. Backspace goes back a step, and Escape pauses.</p>
+    <h3>Scoring</h3>
+    <p>You get two balls to knock down ten pins in each of ten frames. A strike (X) clears them with one ball and adds the pins from your next two. A spare (/) takes both balls and adds the pins from your next one. A strike or spare in the last frame earns bonus balls. A circled number is a split.</p>
+    <button type="button" class="primary" data-close>Done</button>
+  </dialog>
+
+  <dialog id="stats" class="sheet wide" aria-labelledby="stats-title">
+    <h2 id="stats-title" tabindex="-1" autofocus>Stats</h2>
+    <div class="row" role="radiogroup" aria-label="Which games">
+      <label class="check"><input type="radio" name="kind" value="standard" checked> Standard games</label>
+      <label class="check"><input type="radio" name="kind" value="bumpers"> With bumpers</label>
+    </div>
+    <div id="stats-page"></div>
+    <p class="small">Stats are kept only in this browser, which may clear them. Save a backup to keep them safe.</p>
+    <p id="stats-note" role="status"></p>
+    <div class="row">
+      <button id="backup" type="button">Save backup</button>
+      <button id="restore" type="button">Load backup</button>
+      <button id="clear" type="button">Delete all stats</button>
+      <button type="button" class="primary" data-close>Done</button>
+    </div>
+    <input id="restore-file" type="file" accept=".json,application/json" hidden>
+  </dialog>
 
   <p id="problem" role="alert" hidden></p>
   <footer>© 2026 Dan Palmer</footer>

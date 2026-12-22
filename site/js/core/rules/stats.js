@@ -1,4 +1,5 @@
 import { FRAMES, balls, currentScore, gameDone, isSplit, pinsIn, validFrames } from './frames.js';
+import { validId } from './match.js';
 
 const mean = list => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : null);
 const median = list => {
@@ -10,13 +11,13 @@ const median = list => {
 const ratio = (made, tries) => (tries ? made / tries : null);
 
 // Only finished solo games count.
-export function gameRecord(match, id = Date.now()) {
+export function gameRecord(match) {
   if (match.players.length !== 1 || !gameDone(match.players[0].frames)) return null;
   const { frames, bumpers } = match.players[0];
-  return { id, theme: match.theme, bumpers, frames: frames.map(f => [...f]) };
+  return { id: match.id, theme: match.theme, bumpers, frames: frames.map(f => [...f]) };
 }
 
-export const validRecord = r => Boolean(r) && Number.isSafeInteger(r.id) && r.id > 0 && r.id <= 8.64e15
+export const validRecord = r => Boolean(r) && validId(r.id)
   && typeof r.theme === 'string' && /^[a-z]{1,20}$/.test(r.theme)
   && typeof r.bumpers === 'boolean' && validFrames(r.frames) && gameDone(r.frames);
 

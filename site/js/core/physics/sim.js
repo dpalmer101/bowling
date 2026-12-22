@@ -29,11 +29,11 @@ const PIN_FLOOR = { bounce: 0.35, grip: 0.32 };
 const PIN_WALL = { bounce: 0.7, grip: 0.2 };
 const PIN_PIT = { bounce: 0.05, grip: 0.9 };
 
-// Oil covers the first two thirds of the lane, so a spinning ball slides first and hooks late.
-const OIL_END = 12.2;
-const OIL_GRIP = 0.035;
-const DRY_GRIP = 0.17;
-const MAX_SPIN = 26;
+// Oil covers the first part of the lane, so a spinning ball slides first and hooks late.
+const OIL_END = 11;
+const OIL_GRIP = 0.05;
+const DRY_GRIP = 0.3;
+const MAX_SPIN = 45;
 
 const SETTLE_LIMIT = 5;
 const HARD_LIMIT = 16;
@@ -119,7 +119,8 @@ export class Sim {
     b.vz = Math.cos(angle) * speed;
     // Released sliding, with less forward roll than a true roll.
     b.wx = 0.6 * b.vz / BALL_RADIUS;
-    b.wz = -0.6 * b.vx / BALL_RADIUS - spin * MAX_SPIN;
+    // The square root keeps gentle spin easy to control, while full spin crosses the whole lane.
+    b.wz = -0.6 * b.vx / BALL_RADIUS - spin * Math.sqrt(Math.abs(spin)) * MAX_SPIN;
     this.phase = 'rolling';
   }
 

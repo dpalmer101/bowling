@@ -1,60 +1,179 @@
+import brand from './brand.js';
 import { Game } from './core/game.js';
-import { isSplit } from './core/rules/frames.js';
-import { createMatch } from './core/rules/match.js';
+import { FULL, currentScore, isSplit } from './core/rules/frames.js';
+import { createMatch, ranking, turn, validMatch } from './core/rules/match.js';
+import { gameRecord } from './core/rules/stats.js';
+import { cleanSettings } from './core/settings.js';
 import { Controls } from './input/controls.js';
+import { library } from './library.js';
 import { Director } from './render/director.js';
 import { Renderer } from './render/renderer.js';
-import theme from './themes/classic.js';
+import { Sound } from './sound.js';
+import { THEMES, themeById } from './themes/index.js';
+import { closeDialogs, dialogOpen, wireDialogs } from './ui/dialogs.js';
 import { Hud } from './ui/hud.js';
-import { $ } from './util/dom.js';
+import { Menu } from './ui/menu.js';
+import { fillResults } from './ui/results.js';
+import { SettingsDialog } from './ui/settings.js';
+import { StatsDialog } from './ui/stats.js';
+import { $, setVars } from './util/dom.js';
+import { load, remove, save } from './util/store.js';
 
-const HINT = matchMedia('(pointer: coarse)').matches
-  ? 'Drag to move, then swipe up to throw. Curve the swipe to spin.'
-  : 'Drag to move and swipe up to throw, or use the arrow keys and Space.';
-
+const MATCH = 'bowling.match';
+const SETTINGS = 'bowling.settings';
 function start() {
+  const themeIds = THEMES.map(t => t.id);
+  const settings = cleanSettings(load(SETTINGS), themeIds);
+  const deviceCalm = matchMedia('(prefers-reduced-motion: reduce)');
+  const calm = () => settings.calm ?? deviceCalm.matches;
+  const sound = new Sound();
   const canvas = $('#stage');
   const renderer = new Renderer(canvas);
-  renderer.setTheme(theme);
   const director = new Director(renderer);
-  const app = globalThis.bowling = { renderer };
+  let theme;
 
-  const game = app.game = new Game({
+  const game = new Game({
     turn(now) {
       controls.enable();
       hud.scores(game.match, now);
       hud.rack(now.rack);
       hud.readout(null);
-      hud.hint(now.frame ? '' : HINT);
+      if (now.frame) hud.clearHint();
+      else hud.showHint();
       if (game.match.players.length > 1 && !now.ball) hud.announce(`${game.match.players[now.player].name}'s turn`);
     },
     thrown(launch) {
       controls.disable();
       app.launch = launch;
+      sound.roll(launch.speed);
       hud.readout(launch);
-      hud.hint('');
+      hud.clearHint();
     },
+    impact: event => sound.impact(event),
     result(result) {
+      sound.stopRoll();
+      sound.tune(result.kind);
       hud.scores(game.match, result);
       hud.rack(result.standing);
       const words = theme.words[result.kind];
       if (words) hud.announce(words, result.kind !== 'gutter');
       else hud.announce(result.fresh && isSplit(result.standing) ? `${result.down}, split!` : String(result.down));
+      if (turn(game.match)) save(MATCH, game.match);
+      else finish();
     },
-    over() {
-      hud.announce('Game over', true);
-      setTimeout(play, 3000);
-    },
+    reset: () => sound.pinsetter(),
+    over: () => $('#over').showModal(),
   });
-  const controls = app.controls = new Controls(canvas, {
+
+  // Saves as soon as the last ball is scored, so closing the page during the celebration loses nothing.
+  function finish() {
+    remove(MATCH);
+    const places = ranking(game.match);
+    const record = gameRecord(game.match);
+    let note = '';
+    if (record) {
+      const { score } = places[0];
+      const best = library.games.filter(g => g.bumpers === record.bumpers).reduce((top, g) => Math.max(top, currentScore(g.frames)), -1);
+      if (!library.add([record])) note = 'This browser could not save the game to your stats.';
+      else if (best >= 0 && score > best) note = `A new best! The old one was ${best}.`;
+    }
+    fillResults(places, note);
+  }
+
+  const controls = new Controls(canvas, {
     onThrow: t => game.throwBall(t),
     onSkip: () => game.skip(),
-    onPause: () => { game.paused = !game.paused; },
+    onPause: pause,
+    blocked: () => !game.match || dialogOpen(),
   });
   const hud = new Hud(controls);
-  const play = () => game.play(createMatch({ theme: theme.id, players: [{ name: 'Player 1' }] }));
-  $('#pause').addEventListener('click', e => { e.currentTarget.blur(); controls.onPause(); });
-  play();
+  const menu = new Menu({ themes: THEMES, settings, onChange: apply, onPlay: startNew });
+  const settingsDialog = new SettingsDialog({ themes: THEMES, settings, onChange: () => { apply(); menu.refresh(); } });
+  const statsDialog = new StatsDialog({ library, themeName: id => themeById(id)?.name ?? id, fileName: `${brand.name.toLowerCase()}-stats.json` });
+
+  function apply() {
+    save(SETTINGS, settings);
+    if (theme?.id !== settings.theme) {
+      theme = themeById(settings.theme);
+      renderer.setTheme(theme);
+      sound.setTheme(theme);
+      const { font, radius = '10px', ...colours } = theme.ui;
+      setVars(document.documentElement, { ...colours, font, radius });
+      document.documentElement.dataset.theme = theme.id;
+    }
+    if (game.match) {
+      game.match.theme = theme.id;
+      if (turn(game.match)) save(MATCH, game.match);
+    }
+    game.calm = calm();
+    document.documentElement.toggleAttribute('data-calm', game.calm);
+    controls.setButtons(settings.buttons);
+    controls.steps.timed = settings.timed;
+    sound.setOn(settings.sound);
+  }
+
+  const newMatch = () => createMatch({ theme: theme.id, players: settings.players });
+
+  function startNew() {
+    if (!savedMatch() || confirm('Start a new game? Your unfinished game will be lost.')) play(newMatch());
+  }
+
+  function savedMatch() {
+    const match = load(MATCH);
+    return validMatch(match, themeIds) && turn(match) ? match : null;
+  }
+
+  function play(match) {
+    closeDialogs();
+    $('#menu').hidden = true;
+    $('#hud').hidden = false;
+    settings.theme = match.theme;
+    game.play(match);
+    apply();
+  }
+
+  function toMenu() {
+    closeDialogs();
+    game.leave();
+    controls.disable();
+    sound.stopRoll();
+    hud.rack(FULL);
+    $('#hud').hidden = true;
+    $('#menu').hidden = false;
+    $('#continue').hidden = !savedMatch();
+    menu.refresh();
+  }
+
+  function pause() {
+    if (!game.match || !turn(game.match) || dialogOpen()) return;
+    game.paused = true;
+    sound.setPaused(true);
+    $('#paused').showModal();
+  }
+
+  wireDialogs({ settings: () => settingsDialog.refresh({ ...settings, calm: calm() }), stats: () => statsDialog.refresh() });
+  $('#paused').addEventListener('close', () => {
+    game.paused = false;
+    sound.setPaused(false);
+  });
+  $('#paused').addEventListener('keydown', e => {
+    if (e.key.toLowerCase() !== 'p' || e.repeat) return;
+    e.stopPropagation();
+    $('#paused').close();
+  });
+  $('#over').addEventListener('cancel', e => { e.preventDefault(); toMenu(); });
+  $('#pause').addEventListener('click', e => { e.currentTarget.blur(); pause(); });
+  $('#quit').addEventListener('click', toMenu);
+  $('#to-menu').addEventListener('click', toMenu);
+  $('#again').addEventListener('click', () => play(newMatch()));
+  $('#continue').addEventListener('click', () => play(savedMatch() ?? newMatch()));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  for (const type of ['pointerup', 'keydown']) window.addEventListener(type, () => sound.unlock());
+  $('#title').textContent = brand.name;
+
+  const app = globalThis.bowling = { game, controls, renderer, library, sound };
+  apply();
+  toMenu();
 
   let last = performance.now();
   requestAnimationFrame(function loop(now) {

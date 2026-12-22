@@ -5,7 +5,7 @@ precision highp int;
 
 const LIGHTING = `
 uniform vec3 uEye, uSun, uSunColour, uAbove, uBelow, uFogColour;
-uniform vec2 uLook; // gloss, fog density
+uniform vec3 uLook; // gloss, fog density, brightness
 vec3 lit(vec3 base, float glow, vec3 n, vec3 world) {
   vec3 view = normalize(uEye - world);
   float d = dot(n, uSun);
@@ -14,7 +14,7 @@ vec3 lit(vec3 base, float glow, vec3 n, vec3 world) {
   vec3 c = base * (mix(uBelow, uAbove, n.y * 0.5 + 0.5) + uSunColour * light);
   float shine = pow(max(dot(reflect(-uSun, n), view), 0.0), 40.0);
   c += uLook.x * (smoothstep(0.25, 0.5, shine) * 0.55 + pow(1.0 - max(dot(n, view), 0.0), 3.0) * 0.25) * uSunColour;
-  return mix(c, base * 1.15, glow);
+  return mix(c * uLook.z, base * 1.15, glow);
 }
 vec3 fogged(vec3 c, vec3 world) {
   float d = distance(uEye, world) * uLook.y;

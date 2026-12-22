@@ -70,10 +70,10 @@ test('counts splits, leaves and gutters', () => {
 });
 
 test('records only finished solo games', () => {
-  const solo = createMatch({ theme: 'classic', players: [{ name: 'A', bumpers: true }] });
+  const solo = createMatch({ id: 5, theme: 'classic', players: [{ name: 'A', bumpers: true }] });
   assert.equal(gameRecord(solo), null);
   solo.players[0].frames = framesFrom(Array(12).fill(10));
-  const record = gameRecord(solo, 5);
+  const record = gameRecord(solo);
   assert.ok(validRecord(record));
   assert.equal(record.bumpers, true);
   const pair = createMatch({ theme: 'classic', players: [{}, {}] });
