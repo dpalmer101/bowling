@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FULL, GUTTER, gameDone } from '../../site/js/rules/frames.js';
-import { createMatch, ranking, recordBall, turn, validMatch } from '../../site/js/rules/match.js';
+import { FULL, GUTTER, gameDone } from '../../site/js/core/rules/frames.js';
+import { createMatch, ranking, recordBall, turn, validMatch } from '../../site/js/core/rules/match.js';
 import { leave } from './helpers.js';
 
 const make = n => createMatch({ theme: 'classic', players: Array.from({ length: n }, () => ({ name: '' })) });

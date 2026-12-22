@@ -21,6 +21,16 @@ Each entry gives the decision, then the reason for it.
   sign them, and `main` requires signed commits.
 - The rules have no bypass list, so they apply to the owner too.
 
+## Code layout
+
+- **`core/` is the game itself**: rules, stats, physics and match flow. It may not import or use anything from the
+  browser, so all of it is tested in Node. [tools/check.js](../tools/check.js) enforces this.
+- **`input/`, `render/` and `ui/` sit around it** and only talk to it through its methods and events.
+  `util/` holds small general helpers.
+- **Re-branding touches two places.** [brand.js](../site/js/brand.js) has the name, description and copyright line.
+  `themes/` has one file per theme with its colours, scenery and wording. The page repeats the name and copyright
+  line so they show without scripts, and the check fails if the two differ.
+
 ## Rules and stats
 
 - **Each ball is stored as the set of pins left standing**, not as a number. The score, whose turn it is,
@@ -32,3 +42,28 @@ Each entry gives the decision, then the reason for it.
 - **Only finished solo games count towards stats.** Bumper games are flagged so they can be shown separately.
 - **Strike rate includes the tenth-frame bonus balls**, but the first-ball chart counts one ball per frame.
 - **Saved and imported games are checked against the rules**, because anyone can edit them.
+
+## Physics
+
+- **Everything is to scale**, including the 18.3 m lane and its regulation pins and ball.
+- **The physics is hand-written and only does what bowling needs**: one ball, ten pins and some flat surfaces.
+  Each pin collides as a stack of nine spheres plus points round its base, which is quick to test and lets
+  pins topple, roll and knock each other over.
+- **It runs in fixed steps, 480 a second.** The same throw gives the same result on any screen, which is fair to
+  players and makes it testable. Small steps also stop fast pins passing through each other.
+- **Hook comes from friction.** The first two thirds of the lane are oiled, so a spinning ball slides, then grips
+  and curves late, as on a real lane.
+- **It is tuned so about 60% of good pocket hits strike.** That rewards aim without making strikes automatic.
+
+## Graphics
+
+- **WebGL 2 is used directly.** Each theme's scenery is a single mesh, so a frame needs about 40 draw calls.
+- **The shiny lane is the scene drawn again upside down** below a slightly see-through floor.
+- **There are no image files.** Colours are stored in the meshes, and skies and particles are made in shaders.
+
+## Controls
+
+- **A swipe sets the whole throw**: its angle, speed and curve. Only the last upward stroke counts, so players can
+  drag the ball into place first.
+- **The keyboard and on-screen buttons set one thing at a time**, with moving meters for speed and spin.
+  Every input produces the same four numbers, so the rest of the game does not know which was used.

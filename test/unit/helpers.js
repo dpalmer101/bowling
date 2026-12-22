@@ -1,4 +1,4 @@
-import { FULL, frameDone, nextRack } from '../../site/js/rules/frames.js';
+import { FULL, frameDone, nextRack } from '../../site/js/core/rules/frames.js';
 
 // Knocks down `n` pins, always leaving the lowest-numbered ones standing.
 export function leave(rack, n) {

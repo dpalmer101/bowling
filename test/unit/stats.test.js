@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FULL, GUTTER } from '../../site/js/rules/frames.js';
-import { createMatch } from '../../site/js/rules/match.js';
-import { computeStats, gameRecord, mergeGames, validRecord } from '../../site/js/rules/stats.js';
+import { FULL, GUTTER } from '../../site/js/core/rules/frames.js';
+import { createMatch } from '../../site/js/core/rules/match.js';
+import { computeStats, gameRecord, mergeGames, validRecord } from '../../site/js/core/rules/stats.js';
 import { framesFrom, mask } from './helpers.js';
 
 let id = 1;
