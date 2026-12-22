@@ -19,8 +19,8 @@ test('the game loads and plays without a connection', async () => {
   await stopServer();
   await open({ keep: true });
   await page().evaluate("document.querySelector('#play').click()");
-  await page().evaluate('bowling.game.throwBall({ position: 0, direction: 0, power: 1, spin: 0 })');
-  await page().until("bowling.game.phase === 'reveal'");
+  await page().evaluate('bowling.game.speedUp = 40; bowling.game.throwBall({ position: 0, direction: 0, power: 1, spin: 0 })');
+  await page().until('bowling.game.match.players[0].frames[0].length > 0');
   assert.deepEqual(page().errors, []);
   assert.equal(await page().evaluate("fetch('missing.js').then(() => 'online', () => 'offline')"), 'offline');
   page().errors.length = 0; // the failed request above is expected
