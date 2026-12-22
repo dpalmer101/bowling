@@ -5,16 +5,40 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Bowling</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="A ten pin bowling game that runs entirely in your browser.">
+  <meta name="description" content="A browser-based ten-pin bowling game.">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="css/style.css">
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
-  <main id="app">
-    <h1>Bowling</h1>
-    <p>The lanes are being polished. Come back soon.</p>
-  </main>
+  <canvas id="stage" aria-label="Bowling lane"></canvas>
+
+  <div id="hud">
+    <header>
+      <div class="bar">
+        <h1 id="player"></h1>
+        <button id="pause" type="button" aria-label="Pause">II</button>
+      </div>
+      <ol id="frames" aria-label="Score sheet"></ol>
+      <ul id="others" aria-label="All players"></ul>
+    </header>
+    <div id="pins" role="img" aria-label="10 pins standing"></div>
+    <p id="banner" role="status"></p>
+    <p id="readout"></p>
+    <div id="steps" role="group" aria-label="Throw step by step" hidden>
+      <p id="step-name" role="status"></p>
+      <div id="meter"><span id="meter-value"></span></div>
+      <div class="buttons">
+        <button id="step-back" type="button">Back</button>
+        <button id="step-left" type="button" aria-label="Left">◀</button>
+        <button id="step-ok" type="button">Next</button>
+        <button id="step-right" type="button" aria-label="Right">▶</button>
+      </div>
+    </div>
+    <p id="hint"></p>
+  </div>
+
+  <p id="problem" role="alert" hidden></p>
   <footer>© 2026 Dan Palmer</footer>
 </body>
 </html>

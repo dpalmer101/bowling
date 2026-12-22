@@ -62,6 +62,23 @@ for (const key of ['dependencies', 'devDependencies', 'optionalDependencies', 'p
   if (Object.keys(pkg[key] ?? {}).length) problems.push(`package.json has ${key}`);
 }
 
+// Game logic must run and be tested without a page.
+const core = join(ROOT, 'site/js/core');
+for (const file of walk(core)) {
+  readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
+    const [, target] = line.match(/from '([^']+)'/) ?? [];
+    if (target && !`${join(dirname(file), target)}/`.startsWith(`${core}/`) && !target.endsWith('/util/math.js')) report(file, i + 1, `core imports ${target}`);
+    if (/\b(window|document|navigator|localStorage|performance|requestAnimationFrame)\./.test(line)) report(file, i + 1, 'core uses the browser');
+  });
+}
+
+// These need their own copy of the brand, because they are read before any script runs.
+const { default: brand } = await import('../site/js/brand.js');
+const page = readFileSync(join(ROOT, 'site/index.html'), 'utf8');
+for (const text of [`<title>${brand.name}</title>`, `content="${brand.description}"`, brand.copyright]) {
+  if (!page.includes(text)) problems.push(`site/index.html does not match brand.js: ${text}`);
+}
+
 const bytes = site.reduce((n, f) => n + statSync(f).size, 0);
 if (bytes > MAX_SITE_BYTES) problems.push(`site is ${bytes} bytes, over the ${MAX_SITE_BYTES} limit`);
 

@@ -8,6 +8,17 @@ A ten pin bowling game that runs entirely in the browser, with no third-party de
 > entirely AI generated. It is a personal experiment and in no way attempts to be a
 > representation of high quality engineering.
 
+## Controls
+
+| | Touch or mouse | Keyboard |
+| --- | --- | --- |
+| Position | Drag sideways | Left and right arrows, then Space |
+| Direction | Angle of an upward swipe | Left and right arrows, then Space |
+| Speed | Speed of the swipe | Space stops the meter |
+| Spin | Curve of the swipe | Space stops the meter |
+
+Backspace goes back a step, and P or Escape pauses.
+
 ## Run it
 
 You need [Node.js](https://nodejs.org) 22 or later. There is nothing to install.

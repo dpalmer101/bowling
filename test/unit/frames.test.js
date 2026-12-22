@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FULL, GUTTER, currentScore, gameDone, isSplit, scoreFrames, validFrames } from '../../site/js/rules/frames.js';
+import { FULL, GUTTER, currentScore, gameDone, isSplit, scoreFrames, validFrames } from '../../site/js/core/rules/frames.js';
 import { framesFrom, mask } from './helpers.js';
 
 const score = downs => {
