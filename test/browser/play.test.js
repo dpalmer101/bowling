@@ -10,17 +10,20 @@ const play = async () => {
 const rolls = () => page().evaluate('bowling.game.match.players[0].frames.flat().length');
 const settle = () => page().until("bowling.game.phase === 'aim' || bowling.game.phase === 'over'");
 
-test('shows the copyright line', async () => {
+test('the copyright line shows on the home screen only', async () => {
   await open();
   assert.match(await page().evaluate('document.body.innerText'), /© 2026 Dan Palmer/);
+  await play();
+  assert.doesNotMatch(await page().evaluate('document.body.innerText'), /©/);
 });
 
 test('swiping up throws the ball and scores it', async () => {
   await play();
   await page().swipe([[195, 640], [196, 600], [197, 520], [198, 430], [199, 340]], 120);
   await page().until("bowling.game.phase !== 'aim'");
-  const { angle, speed } = await page().evaluate('bowling.launch');
+  const { angle, speed } = await page().evaluate('bowling.game.launch');
   assert.ok(angle > 0 && angle < 0.01 && speed > 5);
+  await page().evaluate('bowling.game.speedUp = 40');
   await settle();
   assert.equal(await rolls(), 1);
 });

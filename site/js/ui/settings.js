@@ -1,16 +1,15 @@
-import { $, el } from '../util/dom.js';
+import { $ } from '../util/dom.js';
+import { themePicker } from './theme-picker.js';
 
 export class SettingsDialog {
   constructor({ themes, settings, onChange }) {
-    this.select = $('#theme-select');
-    this.select.append(...themes.map(t => el('option', { value: t.id }, t.name)));
-    this.select.addEventListener('change', () => { settings.theme = this.select.value; onChange(); });
+    this.showTheme = themePicker($('#settings-themes'), themes, id => { settings.theme = id; onChange(); });
     this.boxes = [...document.querySelectorAll('[data-setting]')];
     for (const box of this.boxes) box.addEventListener('change', () => { settings[box.dataset.setting] = box.checked; onChange(); });
   }
 
   refresh(values) {
-    this.select.value = values.theme;
+    this.showTheme(values.theme);
     for (const box of this.boxes) box.checked = values[box.dataset.setting];
   }
 }

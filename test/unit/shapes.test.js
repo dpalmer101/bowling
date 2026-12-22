@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { lookInto, mat4, multiply, perspective, placed } from '../../site/js/util/math.js';
 import { Shapes } from '../../site/js/render/shapes.js';
 import { THEMES } from '../../site/js/themes/index.js';
+import { POSTERS, poster } from '../../site/js/themes/posters.js';
 
 // Faces are culled by winding, so every triangle must agree with its normals.
 // Returns the sum of the triangles' areas by direction, which cancels out if the shape has no holes.
@@ -46,6 +47,16 @@ for (const theme of THEMES) {
     }
   });
 }
+
+test('posters stay inside their frames and lie flat', () => {
+  POSTERS.forEach(({ title }, index) => {
+    const s = new Shapes();
+    poster(s, index, [0, 0, 0]);
+    const furthest = axis => s.points.filter((_, i) => i % 10 === axis).reduce((most, v) => Math.max(most, Math.abs(v)), 0);
+    assert.ok(furthest(0) <= 0.54 && furthest(1) <= 0.74, `${title} is cut off`);
+    assert.ok(furthest(2) < 0.02, `${title} is too thick`);
+  });
+});
 
 test('the camera puts right on the right and far things further away', () => {
   const m = multiply(mat4(), perspective(mat4(), 1, 1, 0.1, 50), lookInto(mat4(), [0, 1, 0], [0, 1, 5]));

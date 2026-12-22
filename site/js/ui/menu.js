@@ -1,5 +1,6 @@
 import { MAX_NAME, MAX_PLAYERS } from '../core/rules/match.js';
 import { $, el } from '../util/dom.js';
+import { themePicker } from './theme-picker.js';
 
 // The title screen: who is playing, and in which theme.
 export class Menu {
@@ -13,16 +14,12 @@ export class Menu {
       this.players.lastElementChild.querySelector('input').focus();
       onChange();
     });
-    $('#themes').append(...themes.map(theme => el('label', { class: 'theme', vars: { a: theme.sky.middle, b: theme.ui.accent, c: theme.party[2] } },
-      el('input', { type: 'radio', name: 'theme', value: theme.id, checked: theme.id === settings.theme, onchange: () => { settings.theme = theme.id; onChange(); } }),
-      el('span', {}, theme.name))));
+    this.showTheme = themePicker($('#themes'), themes, id => { settings.theme = id; onChange(); });
     $('#play').addEventListener('click', onPlay);
     this.showPlayers();
   }
 
-  refresh() {
-    for (const radio of document.getElementsByName('theme')) radio.checked = radio.value === this.settings.theme;
-  }
+  refresh() { this.showTheme(this.settings.theme); }
 
   showPlayers() {
     const { players } = this.settings;

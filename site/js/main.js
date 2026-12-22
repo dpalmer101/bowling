@@ -10,10 +10,11 @@ import { Director } from './render/director.js';
 import { Renderer } from './render/renderer.js';
 import { Sound } from './sound.js';
 import { THEMES, themeById } from './themes/index.js';
-import { closeDialogs, dialogOpen, wireDialogs } from './ui/dialogs.js';
+import { ask, closeDialogs, dialogOpen, wireDialogs } from './ui/dialogs.js';
 import { Hud } from './ui/hud.js';
 import { Menu } from './ui/menu.js';
 import { fillResults } from './ui/results.js';
+import { addScrollbar } from './ui/scrollbar.js';
 import { SettingsDialog } from './ui/settings.js';
 import { StatsDialog } from './ui/stats.js';
 import { $, setVars } from './util/dom.js';
@@ -44,7 +45,6 @@ function start() {
     },
     thrown(launch) {
       controls.disable();
-      app.launch = launch;
       sound.roll(launch.speed);
       hud.readout(launch);
       hud.clearHint();
@@ -110,12 +110,13 @@ function start() {
     controls.setButtons(settings.buttons);
     controls.steps.timed = settings.timed;
     sound.setOn(settings.sound);
+    $('#mute').setAttribute('aria-pressed', String(!settings.sound));
   }
 
   const newMatch = () => createMatch({ theme: theme.id, players: settings.players });
 
-  function startNew() {
-    if (!savedMatch() || confirm('Start a new game? Your unfinished game will be lost.')) play(newMatch());
+  async function startNew() {
+    if (!savedMatch() || await ask('Start a new game? Your unfinished game will be lost.', 'New game')) play(newMatch());
   }
 
   function savedMatch() {
@@ -163,6 +164,13 @@ function start() {
   });
   $('#over').addEventListener('cancel', e => { e.preventDefault(); toMenu(); });
   $('#pause').addEventListener('click', e => { e.currentTarget.blur(); pause(); });
+  document.querySelectorAll('.sheet').forEach(addScrollbar);
+  $('#mute').addEventListener('click', e => {
+    e.currentTarget.blur(); // or Space would press it again instead of throwing
+    settings.sound = !settings.sound;
+    apply();
+    sound.unlock();
+  });
   $('#quit').addEventListener('click', toMenu);
   $('#to-menu').addEventListener('click', toMenu);
   $('#again').addEventListener('click', () => play(newMatch()));

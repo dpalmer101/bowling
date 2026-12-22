@@ -67,6 +67,7 @@ export class Game {
   throwBall(throwing) {
     if (this.phase !== 'aim' || this.paused) return;
     const launch = toLaunch(throwing);
+    this.launch = launch;
     this.sim.throw(launch);
     this.owed = 0;
     this.enter('roll');
@@ -105,7 +106,7 @@ export class Game {
     const now = turn(this.match);
     const standing = this.sim.standing() & now.rack;
     this.standing = standing;
-    this.next = recordBall(this.match, { standing, gutter: this.sim.gutter !== 0 });
+    this.next = recordBall(this.match, { standing, gutter: this.sim.gutter !== 0, launch: this.launch });
     const ball = balls(this.match.players[now.player].frames[now.frame]).at(-1);
     const kind = standing ? (ball.gutter ? 'gutter' : 'pins') : ball.fresh ? 'strike' : 'spare';
     if (!standing) this.sinceCleared = 0;

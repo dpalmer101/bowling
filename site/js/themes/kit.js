@@ -34,7 +34,7 @@ export function lane({ boards, mark, line, glow = 0 }) {
 }
 
 // The parts every alley has: gutters, dividers, the pin deck's walls and the pit.
-export function alley(s, { gutter, rim, wall, pit, floor, floorGlow = 0, rimGlow = 0, halfWidth = 7, approach = floor }) {
+export function alley(s, { gutter, rim, wall, pit, floor, rimGlow = 0, halfWidth = 7, approach = floor }) {
   for (const side of [-1, 1]) {
     const span = (a, b) => (side > 0 ? [a, b] : [-b, -a]);
     const strip = (a, b, z0, z1, y, colour, glow) => {
@@ -47,8 +47,8 @@ export function alley(s, { gutter, rim, wall, pit, floor, floorGlow = 0, rimGlow
     const slope = [[near, 0, 0], [far, -GUTTER_DEPTH + 0.002, 0], [far, -GUTTER_DEPTH + 0.002, DECK_END], [near, 0, DECK_END]];
     s.add(slope.map(p => [...p, side * 0.7, 0.7, 0, gutter]), side > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
     s.box(0.07, 0.13, DECK_END, rim, { at: [side * (WALL_X + 0.035), -0.09, DECK_END / 2], glow: rimGlow });
-    s.box(0.07, 0.85, PIT_END - HEADPIN_Z + 0.7, wall, { at: [side * (WALL_X + 0.035), -0.05, (PIT_END + HEADPIN_Z - 0.7) / 2] });
-    for (let z = -4; z < 30; z += 2) strip(WALL_X + 0.07, halfWidth, z, z + 2, -0.002, z < 0 ? approach : floor, floorGlow);
+    s.box(0.064, 0.8 + PIT_DEPTH, PIT_END - HEADPIN_Z + 0.7, wall, { at: [side * (WALL_X + 0.035), -PIT_DEPTH, (PIT_END + HEADPIN_Z - 0.7) / 2] });
+    for (let z = -4; z < 30; z += 2) strip(WALL_X + 0.07, halfWidth, z, z + 2, -0.002, z < 0 ? approach : floor);
     strip(LANE_HALF, WALL_X + 0.07, LANE_START, 0, -0.002, approach);
   }
   s.floor(-WALL_X, DECK_END, WALL_X, PIT_END, -PIT_DEPTH, pit);

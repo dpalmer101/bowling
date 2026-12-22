@@ -25,6 +25,7 @@ test('a finished solo game is added to the stats once', async () => {
   assert.match(score, /^You scored \d+$/);
   await click('#over [data-open=stats]');
   assert.match(await text('#stats-page'), new RegExp(`Best${score.match(/\d+/)[0]}`));
+  assert.match(await text('#stats-page'), /Average mph19\.2.*Average spin0%/);
   await open({ keep: true });
   assert.equal(await page().evaluate('bowling.library.games.length'), 1);
   assert.equal(await shown('#continue'), false);
@@ -139,11 +140,50 @@ test('touching Menu while the ball is rolling pauses the game', async () => {
   await page().until("document.querySelector('#paused').open && bowling.game.paused");
 });
 
+test('long pages have their own scroll bar, which can be dragged', async () => {
+  await open();
+  const state = () => page().evaluate(`{
+    const box = document.querySelector('#help'), b = box.getBoundingClientRect(), t = box.querySelector('.thumb').getBoundingClientRect();
+    ({ x: t.x + t.width / 2, y: t.y + t.height / 2, above: t.top - b.top, below: b.bottom - t.bottom, left: box.scrollHeight - box.clientHeight - box.scrollTop });
+  }`);
+  await click('#menu [data-open=help]');
+  assert.equal(await shown('#help .scrollbar'), false);
+  await page().resize(390, 400, 1, true);
+  await page().until("!document.querySelector('#help .scrollbar').hidden");
+  const { x, y, above, left } = await state();
+  assert.ok(left > 50 && above >= 0 && above < 4);
+  await page().drag([[x, y], [x, y + 100], [x, y + 400]], 100);
+  const end = await state();
+  assert.ok(end.left < 2 && end.below >= 0 && end.below < 4, JSON.stringify(end));
+
+  // Contents that shrink until they fit leave no bar behind.
+  await click('#help [data-close]');
+  await page().resize(390, 730, 1, true);
+  for (let i = 0; i < 5; i++) await click('#add-player');
+  await page().until("!document.querySelector('#menu .scrollbar').hidden");
+  for (let i = 0; i < 5; i++) await click('#players li:last-child button');
+  await page().until("document.querySelector('#menu .scrollbar').hidden");
+  await page().resize(390, 760, 1, true);
+});
+
+test('the mute button turns the sound off and is remembered', async () => {
+  await open();
+  await click('#play');
+  await page().click('#mute');
+  assert.equal(await page().evaluate('bowling.sound.on'), false);
+  assert.equal(await page().evaluate('bowling.game.paused'), false);
+  await open({ keep: true });
+  assert.equal(await page().evaluate('bowling.sound.on'), false);
+  await click('#continue');
+  await page().click('#mute');
+  assert.equal(await page().evaluate('bowling.sound.on && bowling.sound.audio !== null'), true);
+});
+
 test('changing theme while paused is kept after leaving and continuing', async () => {
   await open();
   await click('#play');
   await click('#pause');
-  await page().evaluate("{ const s = document.querySelector('#theme-select'); s.value = 'arcade'; s.dispatchEvent(new Event('change')); }");
+  await click('#settings-themes [value=arcade]');
   await click('#quit');
   await click('#continue');
   assert.equal(await page().evaluate('document.documentElement.dataset.theme'), 'arcade');
@@ -159,6 +199,31 @@ test('Enter in a name box closes the keyboard and keeps the saved game', async (
   await page().key('Enter', 'Enter');
   assert.equal(await page().evaluate('document.activeElement === document.body'), true);
   assert.ok(await shown('#menu') && await shown('#continue'));
+});
+
+test('replacing a saved game or deleting stats asks first', async () => {
+  await open();
+  await click('#play');
+  await throwBall();
+  await open({ keep: true });
+  await click('#play');
+  assert.match(await text('#ask-question'), /unfinished game will be lost/);
+  await page().key('Escape');
+  assert.equal(await shown('#menu'), true);
+  await click('#play');
+  await click('#ask-yes');
+  await page().until("bowling.game.phase === 'aim'");
+  assert.equal(await page().evaluate('bowling.game.match.players[0].frames.flat().length'), 0);
+
+  await page().evaluate(`bowling.library.add([{ id: 5, theme: 'classic', bumpers: false, frames: [...Array(9).fill([0]), [0, 0, 0]] }])`);
+  await open({ keep: true });
+  await click('#menu [data-open=stats]');
+  await click('#clear');
+  await click('#ask [data-close]');
+  assert.equal(await page().evaluate('bowling.library.games.length'), 1);
+  await click('#clear');
+  await click('#ask-yes');
+  await page().until('bowling.library.games.length === 0');
 });
 
 test('bumper games have their own stats', async () => {

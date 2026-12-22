@@ -35,6 +35,25 @@ function tree(s, x, z, roll) {
   for (let i = 0; i < 9; i++) leaf(s, LEAVES[i % 4], { at: [x, 4.2 + (i % 3) * 0.4, z], turn: [0.5, 0, (i / 9) * Math.PI * 2 + roll(0, 0.4)], size: 2.2 });
 }
 
+function vine(s, [x, y, z], size, length) {
+  for (let k = 0; k < length; k++) leaf(s, LEAVES[k % 4], { at: [x, y - k * 0.85 * size, z], turn: [0, 0, Math.PI + (k % 2 ? 0.8 : -0.8)], size });
+}
+
+// Rows of trees fading into misty hills, which hide the sky down to the ground.
+function backdrop(s, roll) {
+  for (const [x, height] of [[-20, 13], [2, 17], [23, 12]]) s.ball(14, '#3f8a55', { at: [x, 0, 56], squash: height / 14, sides: 20 });
+  [['#1c6b38', 28], ['#2a7d42', 33], ['#3a8f4c', 39]].forEach(([colour, z], row) => {
+    for (let i = -9; i <= 9; i++) {
+      const x = i * (2.6 + row * 0.5) + roll(-0.6, 0.6);
+      const y = 4.2 + row * 1.5 + roll(-0.7, 0.9);
+      s.cylinder(0.3, y, '#4d3a26', { at: [x, 0, z], sides: 7 });
+      s.ball(roll(1.7, 2.3), colour, { at: [x, y, z], squash: 0.75, sides: 9, rings: 6, flat: true });
+      s.ball(roll(1.5, 2), LEAVES[(i + 9) % 4], { at: [x + 1, 0.8, z - 0.5], sides: 8, rings: 5, flat: true });
+      if (!row && i % 2) vine(s, [x + 0.8, y - 0.8, z - 1.9], 0.4, 7);
+    }
+  });
+}
+
 function eye() {
   return new Shapes().ball(0.11, '#ffb52e', { glow: 1, sides: 12, rings: 8 });
 }
@@ -47,8 +66,9 @@ function flame() {
 function build() {
   const s = new Shapes();
   const roll = dice(23);
-  alley(s, { gutter: '#3f5a38', rim: '#7f7b58', wall: DARK_STONE, pit: '#14120a', floor: '#467a3a', halfWidth: 14 });
+  alley(s, { gutter: '#3f5a38', rim: '#7f7b58', wall: DARK_STONE, pit: '#14120a', floor: '#467a3a', halfWidth: 30 });
   temple(s);
+  backdrop(s, dice(8));
   const torches = [];
   for (const side of [-1, 1]) {
     for (let i = 0; i < 6; i++) tree(s, side * roll(3.4, 7), i * 3.6 + roll(-1, 1), roll);
@@ -58,7 +78,7 @@ function build() {
       for (let k = -2; k <= 2; k++) leaf(s, LEAVES[(i + k + 2) % 4], { at: [x, -0.05, z], turn: [roll(-0.3, 0.5), roll(-0.5, 0.5), k * 0.5], size: roll(0.45, 1) });
     }
     for (let i = 0; i < 9; i++) s.ball(roll(0.12, 0.32), i % 2 ? STONE : '#7e8a5c', { at: [side * roll(1.05, 1.7), 0, i * 2.1], squash: 0.6, sides: 7, rings: 5, flat: true });
-    for (let i = 0; i < 6; i++) for (let k = 0; k < 9; k++) leaf(s, LEAVES[k % 4], { at: [side * (1.9 + i * 0.35), 4.6 - k * 0.22 - (i % 2) * 0.3, 4 + i * 2.4], turn: [0, 0, Math.PI + (k % 2 ? 0.8 : -0.8)], size: 0.26 });
+    for (let i = 0; i < 6; i++) vine(s, [side * (1.9 + i * 0.35), 4.6 - (i % 2) * 0.3, 4 + i * 2.4], 0.26, 9);
     for (const z of [6, 12, HEADPIN_Z - 0.6]) {
       s.cylinder(0.045, 1, '#6a4224', { at: [side * 1.4, 0, z], top: 0.06, sides: 7 });
       s.cylinder(0.08, 0.09, '#3a2a14', { at: [side * 1.4, 0.98, z], top: 0.11, sides: 8 });

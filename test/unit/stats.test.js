@@ -73,7 +73,9 @@ test('records only finished solo games', () => {
   const solo = createMatch({ id: 5, theme: 'classic', players: [{ name: 'A', bumpers: true }] });
   assert.equal(gameRecord(solo), null);
   solo.players[0].frames = framesFrom(Array(12).fill(10));
+  solo.players[0].throws = Array(12).fill([8, 0.1]);
   const record = gameRecord(solo);
+  assert.equal(record.throws.length, 12);
   assert.ok(validRecord(record));
   assert.equal(record.bumpers, true);
   const pair = createMatch({ theme: 'classic', players: [{}, {}] });
@@ -84,7 +86,7 @@ test('records only finished solo games', () => {
 test('rejects bad records and merges without duplicates', () => {
   const g = flat(1);
   assert.ok(validRecord(g));
-  for (const bad of [null, {}, { ...g, id: 'x' }, { ...g, frames: framesFrom([1]) }, { ...g, bumpers: 1 }, { ...g, id: 0 }, { ...g, id: 1e300 }, { ...g, theme: '' }, { ...g, theme: '__proto__' }]) assert.ok(!validRecord(bad));
+  for (const bad of [null, {}, { ...g, id: 'x' }, { ...g, frames: framesFrom([1]) }, { ...g, bumpers: 1 }, { ...g, id: 0 }, { ...g, id: 1e300 }, { ...g, theme: '' }, { ...g, theme: '__proto__' }, { ...g, throws: 1 }, { ...g, throws: [[8]] }, { ...g, throws: [['8', 0]] }, { ...g, throws: [[8, 2]] }, { ...g, throws: Array(22).fill([8, 0]) }]) assert.ok(!validRecord(bad));
   assert.deepEqual(mergeGames([{ id: 3 }, { id: 1 }], [{ id: 2 }, { id: 3 }]).map(x => x.id), [1, 2, 3]);
 });
 
@@ -102,6 +104,12 @@ test('works out rates, totals and averages', () => {
     classic: { games: 2, best: 40, total: 60, average: 30 },
   });
   assert.equal(computeStats([flat(1), flat(2), flat(9)]).median, 20);
+});
+
+test('works out speed and spin, skipping games that did not record them', () => {
+  assert.equal(computeStats([flat(1)]).throws, null);
+  const s = computeStats([flat(1), { ...flat(1), throws: [[6, -0.5], [8, 0]] }, { ...flat(1), throws: [[10, 0.25], [8, 0.25]] }]);
+  assert.deepEqual(s.throws, { speed: 8, fastest: 10, slowest: 6, spin: 0.25, left: 0.25, right: 0.5 });
 });
 
 test('counts a split left by the last ball of a game', () => {

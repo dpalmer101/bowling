@@ -25,7 +25,7 @@
       </fieldset>
       <fieldset>
         <legend>Theme</legend>
-        <div id="themes"></div>
+        <div id="themes" class="themes"></div>
       </fieldset>
       <button id="play" type="button" class="primary">New game</button>
     </section>
@@ -34,12 +34,16 @@
       <button type="button" data-open="settings">Settings</button>
       <button type="button" data-open="help">How to play</button>
     </div>
+    <footer>© 2026 Dan Palmer</footer>
   </main>
 
   <div id="hud" hidden>
     <header>
       <div class="bar">
         <h2 id="player"></h2>
+        <button id="mute" type="button" aria-label="Mute">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path class="on" d="M15 9q3 3 0 6M18 6q6 6 0 12"/><path class="off" d="M16 9l6 6M22 9l-6 6"/></svg>
+        </button>
         <button id="pause" type="button">Menu</button>
       </div>
       <ol id="frames" aria-label="Score sheet"></ol>
@@ -85,7 +89,10 @@
   <dialog id="settings" class="sheet" aria-labelledby="settings-title">
     <h2 id="settings-title" tabindex="-1" autofocus>Settings</h2>
     <div class="stack">
-      <label>Theme <select id="theme-select"></select></label>
+      <fieldset>
+        <legend>Theme</legend>
+        <div id="settings-themes" class="themes"></div>
+      </fieldset>
       <label class="check"><input type="checkbox" data-setting="sound"> Sound</label>
       <label class="check"><input type="checkbox" data-setting="buttons"> Throw with buttons instead of swiping</label>
       <label class="check"><input type="checkbox" data-setting="timed"> Moving meters for speed and spin</label>
@@ -123,7 +130,14 @@
     <input id="restore-file" type="file" accept=".json,application/json" hidden>
   </dialog>
 
+  <dialog id="ask" class="sheet" role="alertdialog" aria-labelledby="ask-question">
+    <p id="ask-question"></p>
+    <div class="row">
+      <button type="button" data-close autofocus>Cancel</button>
+      <button id="ask-yes" type="button" class="primary" value="yes" data-close></button>
+    </div>
+  </dialog>
+
   <p id="problem" role="alert" hidden></p>
-  <footer>© 2026 Dan Palmer</footer>
 </body>
 </html>

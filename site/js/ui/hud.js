@@ -1,6 +1,7 @@
 import { STEPS } from '../core/throws.js';
 import { count, currentScore, scoreFrames } from '../core/rules/frames.js';
 import { $, el } from '../util/dom.js';
+import { mph } from '../util/units.js';
 
 const STEP_NAMES = { position: 'Position', direction: 'Direction', power: 'Speed', spin: 'Spin' };
 const PIN_ROWS = [[7, 8, 9, 10], [4, 5, 6], [2, 3], [1]];
@@ -8,7 +9,6 @@ const HINTS = {
   touch: 'Drag to move, then swipe up to throw. Curve the swipe to spin.',
   mouse: 'Drag to move and swipe up to throw, or use the arrow keys and Space.',
 };
-const MPH = 2.23694;
 
 function frameCells(frames, active) {
   return scoreFrames(frames).map((f, i) => {
@@ -71,7 +71,7 @@ export class Hud {
   readout(launch) {
     const { speed, spin } = launch ?? {};
     const turn = Math.round(Math.abs(spin) * 100);
-    $('#readout').textContent = launch ? `${(speed * MPH).toFixed(1)} mph, ${turn ? `${turn}% spin ${spin < 0 ? 'left' : 'right'}` : 'no spin'}` : '';
+    $('#readout').textContent = launch ? `${mph(speed)} mph, ${turn ? `${turn}% spin ${spin < 0 ? 'left' : 'right'}` : 'no spin'}` : '';
   }
 
   clearHint() { $('#hint').textContent = ''; }

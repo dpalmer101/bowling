@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BALL_RADIUS, HEADPIN_Z, LANE_HALF } from '../../site/js/core/physics/dimensions.js';
+import { BALL_RADIUS, DECK_END, HEADPIN_Z, LANE_HALF, PIT_END, WALL_X } from '../../site/js/core/physics/dimensions.js';
 import { Sim } from '../../site/js/core/physics/sim.js';
 import { MAX_ANGLE, MAX_X, SPEED_RANGE } from '../../site/js/core/throws.js';
 import { FULL, count } from '../../site/js/core/rules/frames.js';
@@ -85,6 +85,25 @@ test('every kind of throw finishes with sensible numbers', () => {
     for (const p of sim.pins) {
       assert.ok([p.x, p.y, p.z, p.qw].every(Number.isFinite));
       assert.ok(p.y > -1 && p.y < 4 && Math.abs(p.x) < 1.2, `pin escaped to ${p.x}, ${p.y}, ${p.z} on throw ${i}`);
+    }
+  }
+});
+
+test('a pin that drops into the pit or a gutter stays there', () => {
+  for (let i = 0; i < 80; i++) {
+    const sim = new Sim({ bumpers: i % 5 === 0 });
+    sim.throw(at((i % 21 - 10) * 4, 6 + i % 5));
+    const inPit = new Set();
+    const inGutter = new Set();
+    while (sim.phase === 'rolling') {
+      sim.step();
+      for (const p of sim.pins) {
+        if (p.z > DECK_END && p.y < -0.1) inPit.add(p);
+        else if (p.z < DECK_END && Math.abs(p.x) > LANE_HALF && p.y < -0.01) inGutter.add(p);
+        if (inPit.has(p)) assert.ok(p.y <= 0.001 && p.z >= DECK_END - 0.001, `throw ${i}: left the pit`);
+        if (inGutter.has(p)) assert.ok(p.y <= 0.001 && (p.z >= DECK_END || Math.abs(p.x) >= LANE_HALF - 0.001), `throw ${i}: left the gutter`);
+        assert.ok(Math.abs(p.x) < WALL_X && p.z < PIT_END, `throw ${i}: went through a wall`);
+      }
     }
   }
 });

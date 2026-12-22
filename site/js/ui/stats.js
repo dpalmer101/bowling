@@ -1,6 +1,8 @@
 import { makeBackup, readBackup } from '../core/backup.js';
 import { computeStats } from '../core/rules/stats.js';
 import { $, el } from '../util/dom.js';
+import { mph } from '../util/units.js';
+import { ask } from './dialogs.js';
 
 const number = (value, digits = 0) => (value === null ? '–' : value.toFixed(digits));
 const percent = value => (value === null ? '–' : `${Math.round(value * 100)}%`);
@@ -24,7 +26,7 @@ function columns(caption, entries) {
 
 function statsPage(s, themeName) {
   if (!s.games) return [el('p', {}, 'Finish a one-player game to see your stats here.')];
-  const { strikes, spares, splits } = s;
+  const { strikes, spares, splits, throws } = s;
   const first = s.firstBall.reduce((a, b) => a + b, 0);
   const recent = s.scores.slice(-20);
   return [
@@ -38,6 +40,8 @@ function statsPage(s, themeName) {
     tiles([['Spares', spares.made], ['Spare rate', percent(s.spareRate)], ['Splits left', splits.left], ['Splits made', splits.made], ['Split rate', percent(s.splitRate)], ['Open frames', s.openFrames]]),
     tiles([['Gutter balls', s.gutters], ['Clean games', s.cleanGames], ['Perfect games', s.perfectGames], ['First ball average', number(s.firstBallAverage, 1)], ['10th frame average', number(s.tenthAverage, 1)],
       ['Trend', signed(s.trend)], ['Spread', number(s.spread, 1)], ['Pins', s.pins], ['Balls', s.balls]]),
+    throws && tiles([['Average mph', mph(throws.speed)], ['Fastest mph', mph(throws.fastest)], ['Slowest mph', mph(throws.slowest)],
+      ['Average spin', percent(throws.spin)], ['Balls spun left', percent(throws.left)], ['Balls spun right', percent(throws.right)]]),
     columns('Pins most often left by the first ball', s.leaves.map((value, i) => ({ label: String(i + 1), value, note: `Pin ${i + 1} left ${value} times` }))),
     table('Spares by pins left', ['Pins left', 'Tries', 'Made', 'Rate'], spares.byPins.map(({ made, tries }, i) => [String(i + 1), tries, made, percent(tries ? made / tries : null)])),
     splits.types.length > 0 && table('Most common splits', ['Split', 'Left', 'Made'], splits.types.slice(0, 8).map(t => [t.name, t.left, t.made])),
@@ -62,8 +66,8 @@ export class StatsDialog {
       file.value = '';
       this.refresh(games ? this.restore(games) : 'That file is not a bowling backup.');
     });
-    $('#clear').addEventListener('click', () => {
-      if (!confirm('Delete every saved game? This cannot be undone.')) return;
+    $('#clear').addEventListener('click', async () => {
+      if (!await ask('Delete every saved game? This cannot be undone.', 'Delete')) return;
       this.refresh(library.clear() ? 'All stats deleted.' : 'The stats could not be deleted.');
     });
   }

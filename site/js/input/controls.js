@@ -94,7 +94,7 @@ export class Controls {
       return;
     }
     // Leave Space and Enter alone when a button has the focus.
-    const onButton = e.target instanceof Element && e.target.closest('button, input, select, a, summary');
+    const onButton = e.target instanceof Element && e.target.closest('button, input, a, summary');
     if (e.key === ' ' || e.key === 'Enter') {
       if (onButton) return;
       e.preventDefault();

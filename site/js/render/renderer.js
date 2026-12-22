@@ -1,9 +1,8 @@
 import { BALL_RADIUS, DECK_END, HEADPIN_Z, LANE_HALF, PIN_COM } from '../core/physics/dimensions.js';
 import { clamp, lookInto, mat4, multiply, perspective, placed, pose } from '../util/math.js';
-import { LANE, PARTICLES, PIXELS, SHADOW, SKY, SOLID } from './shaders.js';
+import { LANE, PARTICLES, SHADOW, SKY, SOLID } from './shaders.js';
 import { Shapes, hex } from './shapes.js';
 
-const PIXEL_ROWS = 220;
 const IDENTITY = mat4();
 const rgb = c => hex(c).map(v => v / 255);
 
@@ -71,9 +70,7 @@ export class Renderer {
     this.sky = link(gl, SKY);
     this.shadow = link(gl, SHADOW);
     this.particles = link(gl, PARTICLES);
-    this.pixels = link(gl, PIXELS);
     this.empty = gl.createVertexArray();
-    this.target = null;
     gl.enable(gl.CULL_FACE);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   }
@@ -98,15 +95,6 @@ export class Renderer {
     return mesh;
   }
 
-  freeTarget() {
-    const { gl, target } = this;
-    if (!target) return;
-    gl.deleteFramebuffer(target.buffer);
-    gl.deleteTexture(target.texture);
-    gl.deleteRenderbuffer(target.depth);
-    this.target = null;
-  }
-
   setTheme(theme) {
     const { gl } = this;
     for (const m of this.meshes) {
@@ -114,7 +102,6 @@ export class Renderer {
       for (const b of m.buffers) gl.deleteBuffer(b);
     }
     this.meshes = [];
-    this.freeTarget();
     this.theme = theme;
     const built = theme.build();
     this.staticMesh = this.upload(built.scene);
@@ -145,28 +132,6 @@ export class Renderer {
     const w = Math.max(1, Math.round(this.canvas.clientWidth * ratio));
     const h = Math.max(1, Math.round(this.canvas.clientHeight * ratio));
     if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
-  }
-
-  pixelTarget(w, h) {
-    const { gl } = this;
-    if (this.target?.w === w && this.target.h === h) return this.target;
-    this.freeTarget();
-    const texture = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    const depth = gl.createRenderbuffer();
-    gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
-    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
-    const buffer = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
-    this.target = { w, h, texture, depth, buffer };
-    return this.target;
   }
 
   draw(mesh, matrix) {
@@ -220,10 +185,7 @@ export class Renderer {
     if (this.lost || !this.theme) return;
     const { gl, theme, colours: c } = this;
     this.resize();
-    let { width: w, height: h } = this.canvas;
-    const target = theme.pixelated ? this.pixelTarget(Math.max(1, Math.round(PIXEL_ROWS * w / h)), PIXEL_ROWS) : null;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, target?.buffer ?? null);
-    if (target) ({ w, h } = target);
+    const { width: w, height: h } = this.canvas;
     gl.viewport(0, 0, w, h);
 
     // A tall phone would only see a sliver of the scene, so narrow screens get a wider view.
@@ -251,7 +213,6 @@ export class Renderer {
     gl.uniform1f(s.uTime, frame.calm ? 0 : frame.time);
     gl.uniform1f(s.uAurora, theme.sky.aurora ?? 0);
     gl.uniform1f(s.uStars, theme.sky.stars ?? 0);
-    gl.uniform1f(s.uBands, theme.sky.bands ?? 0);
     gl.bindVertexArray(this.empty);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.depthMask(true);
@@ -271,18 +232,6 @@ export class Renderer {
     this.use(this.solid, frame);
     this.actors(frame);
     this.drawParticles(frame, h);
-
-    if (target) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-      gl.disable(gl.DEPTH_TEST);
-      gl.disable(gl.CULL_FACE);
-      gl.useProgram(this.pixels.program);
-      gl.bindTexture(gl.TEXTURE_2D, target.texture);
-      gl.bindVertexArray(this.empty);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      gl.enable(gl.CULL_FACE);
-    }
   }
 
   shadows(frame) {
@@ -322,14 +271,12 @@ export class Renderer {
     if (drift) {
       gl.uniform1f(at.uBurst, -1);
       gl.uniform1f(at.uSize, theme.particles.size * height);
-      gl.uniform1f(at.uSquare, theme.pixelated ? 1 : 0);
       gl.uniform3fv(at.uColours, c.drift);
       gl.drawArrays(gl.POINTS, 0, theme.particles.count);
     }
     if (burst) {
       gl.uniform1f(at.uBurst, frame.burst);
       gl.uniform1f(at.uSize, 0.05 * height);
-      gl.uniform1f(at.uSquare, 1);
       gl.uniform3fv(at.uColours, c.party);
       gl.drawArrays(gl.POINTS, 0, 160);
     }
