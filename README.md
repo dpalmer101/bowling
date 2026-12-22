@@ -16,7 +16,7 @@ You need [Node.js](https://nodejs.org) 22 or later. There is nothing to install.
 npm start
 ```
 
-Then open <http://localhost:8080>. To choose another port, use `PORT=8081 npm start`.
+Then open <http://localhost:47310>. To choose another port, use `PORT=47311 npm start`.
 
 To play on other devices on your network, run this and open the address it prints:
 
