@@ -53,6 +53,8 @@ export async function launch({ width = 390, height = 760, scale = 1, touch = fal
     await page.send('Page.enable');
     await page.send('Runtime.enable');
     await page.send('Log.enable');
+    // Otherwise the page gets no focus events.
+    await page.send('Emulation.setFocusEmulationEnabled', { enabled: true });
     await page.resize(width, height, scale, touch);
     return { ...page, close: async () => { page.disconnect(); await cleanUp(); } };
   } catch (e) {

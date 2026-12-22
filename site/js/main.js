@@ -98,7 +98,7 @@ function start() {
       renderer.setTheme(theme);
       sound.setTheme(theme);
       const { font, radius = '10px', ...colours } = theme.ui;
-      setVars(document.documentElement, { ...colours, font, radius });
+      setVars(document.documentElement, { ...colours, font, radius, edge: theme.sky.top });
       document.documentElement.dataset.theme = theme.id;
     }
     if (game.match) {
@@ -204,6 +204,8 @@ function start() {
 
 try {
   start();
+  // iPhones scroll the page to make room for the keyboard, and leave it there.
+  addEventListener('focusout', () => scrollTo(0, 0));
   document.documentElement.dataset.ready = 'true';
   // Only on the published site, so changes show at once when developing.
   if (location.protocol === 'https:') navigator.serviceWorker?.register('sw.js');

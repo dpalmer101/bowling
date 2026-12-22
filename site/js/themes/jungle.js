@@ -112,7 +112,7 @@ export default {
   id: 'jungle',
   name: 'Jungle Temple',
   words: { strike: 'Treasure!', spare: 'Relic!', gutter: 'Swamped!' },
-  ui: { floor: '#a29d78', ink: '#fbf0cf', panel: '#2b2412e6', accent: '#e8b83a', 'on-accent': '#2b2412', font: "Palatino, 'Palatino Linotype', 'Book Antiqua', serif" },
+  ui: { ink: '#fbf0cf', panel: '#2b2412e6', accent: '#e8b83a', 'on-accent': '#2b2412', font: "Palatino, 'Palatino Linotype', 'Book Antiqua', serif" },
   sound: { wave: 'triangle', pin: 420, ring: 0.09, noise: 0.5, roll: 170, strike: [57, 60, 64, 69, 72, 69, 76], spare: [57, 64, 69], gutter: [52, 45] },
   sky: { top: '#2f7a4a', middle: '#8fc46a', bottom: '#ffe2a0', fog: '#a9cf84', haze: 0.026 },
   light: { from: [0.45, 1, -0.6], colour: '#a8986a', above: '#97a37c', below: '#4f5f3c' },

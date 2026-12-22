@@ -108,6 +108,15 @@ test('the alley carries on below a page that is shorter than the screen, without
   assert.ok(after.filled);
 });
 
+test('the page goes back to the top when a phone closes its keyboard', async () => {
+  await open();
+  await page().evaluate("document.querySelector('#stage').style.height = 'calc(100% + 100px)'; document.body.style.height = document.documentElement.style.height = 'calc(100vh + 100px)'");
+  await page().evaluate("document.querySelector('#players input').focus(); scrollTo(0, 80)");
+  assert.equal(await page().evaluate('scrollY'), 80);
+  await page().evaluate("document.querySelector('#players input').blur()");
+  assert.equal(await page().evaluate('scrollY'), 0);
+});
+
 test('nothing covers the ball while aiming, upright or sideways', async () => {
   const covered = () => page().evaluate(`{
     const { camera } = bowling.renderer, { x, y, z } = bowling.game.sim.ball;
@@ -119,7 +128,7 @@ test('nothing covers the ball while aiming, upright or sideways', async () => {
       return edges.some(([px, py]) => px > r.left && px < r.right && py > r.top && py < r.bottom);
     });
   }`);
-  for (const [width, height] of [[390, 760], [667, 375], [568, 320]]) {
+  for (const [width, height] of [[390, 760], [402, 714], [667, 375], [568, 320]]) {
     await page().resize(width, height, 1, true);
     for (const buttons of [false, true]) {
       await play();
