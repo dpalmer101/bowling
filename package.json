@@ -1,0 +1,18 @@
+{
+  "name": "bowling",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A browser-based ten-pin bowling game.",
+  "author": "Dan Palmer",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node tools/serve.js",
+    "start:lan": "node tools/serve.js --lan",
+    "check": "node tools/check.js",
+    "test:unit": "node --test \"test/unit/*.test.js\"",
+    "test:browser": "node --test --test-concurrency=1 \"test/browser/*.test.js\"",
+    "test": "npm run check && npm run test:unit && npm run test:browser"
+  }
+}

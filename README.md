@@ -1,9 +1,49 @@
 # Bowling
 
-A ten pin bowling game that runs entirely in the browser.
+A ten pin bowling game that runs entirely in the browser, with no third-party dependencies.
+
+**Play it:** <https://dpalmer101.github.io/bowling/>
 
 > **Disclaimer:** this game and all of its source code, artwork, sound and documentation are
 > entirely AI generated. It is a personal experiment and in no way attempts to be a
 > representation of high quality engineering.
 
-© 2026 Dan Palmer. All rights reserved.
+## Run it
+
+You need [Node.js](https://nodejs.org) 22 or later. There is nothing to install.
+
+```bash
+npm start
+```
+
+Then open <http://localhost:8080>. To choose another port, use `PORT=8081 npm start`.
+
+To play on other devices on your network, run this and open the address it prints:
+
+```bash
+npm run start:lan
+```
+
+Each device plays its own game. Your firewall may ask you to allow the connection.
+
+## Test it
+
+The browser tests also need Google Chrome. Set `CHROME_PATH` if it is not found automatically.
+
+```bash
+npm test
+```
+
+| Command | What it does |
+| --- | --- |
+| `npm run check` | Syntax, imports, whitespace, no external URLs, download size |
+| `npm run test:unit` | Everything that runs without a browser |
+| `npm run test:browser` | The real page in headless Chrome |
+
+## More
+
+- [Design decisions](docs/DESIGN.md)
+
+## Copyright
+
+© 2026 Dan Palmer. All rights reserved. No licence is granted to reuse this code or its assets.
