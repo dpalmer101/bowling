@@ -5,7 +5,7 @@ precision highp int;
 
 const LIGHTING = `
 uniform vec3 uEye, uSun, uSunColour, uAbove, uBelow, uFogColour;
-uniform vec2 uLook; // gloss, fog density
+uniform vec3 uLook; // gloss, fog density, brightness
 vec3 lit(vec3 base, float glow, vec3 n, vec3 world) {
   vec3 view = normalize(uEye - world);
   float d = dot(n, uSun);
@@ -14,7 +14,7 @@ vec3 lit(vec3 base, float glow, vec3 n, vec3 world) {
   vec3 c = base * (mix(uBelow, uAbove, n.y * 0.5 + 0.5) + uSunColour * light);
   float shine = pow(max(dot(reflect(-uSun, n), view), 0.0), 40.0);
   c += uLook.x * (smoothstep(0.25, 0.5, shine) * 0.55 + pow(1.0 - max(dot(n, view), 0.0), 3.0) * 0.25) * uSunColour;
-  return mix(c, base * 1.15, glow);
+  return mix(c * uLook.z, base * 1.15, glow);
 }
 vec3 fogged(vec3 c, vec3 world) {
   float d = distance(uEye, world) * uLook.y;
@@ -68,14 +68,13 @@ void main() {
 }`, `${HEAD}
 uniform vec3 uTop, uMiddle, uBottom;
 uniform vec4 uCamera; // tan(fov/2) * aspect, tan(fov/2), pitch, yaw
-uniform float uTime, uAurora, uStars, uBands;
+uniform float uTime, uAurora, uStars;
 in vec2 vAt;
 out vec4 colour;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main() {
   vec2 a = vec2(atan(vAt.x * uCamera.x) + uCamera.w, atan(vAt.y * uCamera.y) + uCamera.z);
   float h = clamp(a.y / 0.6, 0.0, 1.0);
-  if (uBands > 0.0) h = floor(h * uBands) / uBands;
   vec3 c = h < 0.35 ? mix(uBottom, uMiddle, h / 0.35) : mix(uMiddle, uTop, (h - 0.35) / 0.65);
   vec2 cell = floor(a * 90.0);
   float star = hash(cell);
@@ -131,21 +130,10 @@ void main() {
   gl_Position = uView * vec4(p, 1.0);
   gl_PointSize = clamp(uSize / gl_Position.w * (0.6 + r.y * 0.8), 1.0, uSize * 0.25);
 }`, `${HEAD}
-uniform float uSquare;
+uniform float uBurst;
 in vec4 vColour;
 out vec4 colour;
 void main() {
-  float a = max(uSquare, smoothstep(0.5, 0.3, length(gl_PointCoord - 0.5)));
+  float a = uBurst < 0.0 ? smoothstep(0.5, 0.3, length(gl_PointCoord - 0.5)) : 1.0;
   colour = vec4(vColour.rgb, vColour.a * a);
 }`];
-
-export const PIXELS = [`${HEAD}
-out vec2 vAt;
-void main() {
-  vAt = vec2(gl_VertexID == 1 ? 2.0 : 0.0, gl_VertexID == 2 ? 2.0 : 0.0);
-  gl_Position = vec4(vAt * 2.0 - 1.0, 0.0, 1.0);
-}`, `${HEAD}
-uniform sampler2D uImage;
-in vec2 vAt;
-out vec4 colour;
-void main() { colour = vec4(floor(texture(uImage, vAt).rgb * 7.0 + 0.5) / 7.0, 1.0); }`];

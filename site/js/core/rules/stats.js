@@ -1,4 +1,5 @@
 import { FRAMES, balls, currentScore, gameDone, isSplit, pinsIn, validFrames } from './frames.js';
+import { validId, validThrows } from './match.js';
 
 const mean = list => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : null);
 const median = list => {
@@ -7,22 +8,39 @@ const median = list => {
   const mid = s.length >> 1;
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
 };
+const highest = list => (list.length ? list.reduce((a, b) => Math.max(a, b)) : null);
+const lowest = list => (list.length ? list.reduce((a, b) => Math.min(a, b)) : null);
 const ratio = (made, tries) => (tries ? made / tries : null);
 
 // Only finished solo games count.
-export function gameRecord(match, id = Date.now()) {
+export function gameRecord(match) {
   if (match.players.length !== 1 || !gameDone(match.players[0].frames)) return null;
-  const { frames, bumpers } = match.players[0];
-  return { id, theme: match.theme, bumpers, frames: frames.map(f => [...f]) };
+  const { frames, bumpers, throws } = match.players[0];
+  return { id: match.id, theme: match.theme, bumpers, frames: frames.map(f => [...f]), ...(throws && { throws }) };
 }
 
-export const validRecord = r => Boolean(r) && Number.isSafeInteger(r.id) && r.id > 0 && r.id <= 8.64e15
+export const validRecord = r => Boolean(r) && validId(r.id)
   && typeof r.theme === 'string' && /^[a-z]{1,20}$/.test(r.theme)
-  && typeof r.bumpers === 'boolean' && validFrames(r.frames) && gameDone(r.frames);
+  && typeof r.bumpers === 'boolean' && validFrames(r.frames) && gameDone(r.frames) && validThrows(r.throws);
 
 export function mergeGames(a, b) {
   const byId = new Map([...a, ...b].map(g => [g.id, g]));
   return [...byId.values()].sort((x, y) => x.id - y.id);
+}
+
+// Null if no game has any throws recorded.
+function throwStats(throws) {
+  if (!throws.length) return null;
+  const speeds = throws.map(([speed]) => speed);
+  const spins = throws.map(([, spin]) => spin);
+  return {
+    speed: mean(speeds),
+    fastest: highest(speeds),
+    slowest: lowest(speeds),
+    spin: mean(spins.map(Math.abs)),
+    left: spins.filter(n => n < 0).length / throws.length,
+    right: spins.filter(n => n > 0).length / throws.length,
+  };
 }
 
 // `games` must be oldest first.
@@ -114,8 +132,8 @@ export function computeStats(games) {
     ...s,
     themes: Object.fromEntries(themes),
     scores,
-    best: scores.length ? scores.reduce((a, b) => Math.max(a, b)) : null,
-    worst: scores.length ? scores.reduce((a, b) => Math.min(a, b)) : null,
+    best: highest(scores),
+    worst: lowest(scores),
     average,
     median: median(scores),
     spread: scores.length > 1 ? Math.sqrt(mean(scores.map(x => (x - average) ** 2))) : null,
@@ -126,5 +144,6 @@ export function computeStats(games) {
     spareRate: ratio(s.spares.made, s.spares.tries),
     splitRate: ratio(s.splits.made, s.splits.left),
     tenthAverage: mean(tenths),
+    throws: throwStats(games.flatMap(g => g.throws ?? [])),
   };
 }

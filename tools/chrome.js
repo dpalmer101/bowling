@@ -20,15 +20,18 @@ export async function launch({ width = 390, height = 760, scale = 1, touch = fal
   const args = [
     '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
     '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio',
-    '--autoplay-policy=no-user-gesture-required', '--enable-precise-memory-info',
   ];
   // CI machines have no GPU, and Ubuntu runners block Chrome's sandbox.
   if (process.env.CI) args.push('--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox');
   const proc = spawn(binary, [...args, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  // Without this, a script that fails partway leaves Chrome running.
+  const stop = () => proc.kill('SIGKILL');
+  process.once('exit', stop);
   const cleanUp = async () => {
+    process.off('exit', stop);
     if (proc.exitCode === null && proc.signalCode === null) {
       const exited = new Promise(ok => proc.once('exit', ok));
-      proc.kill('SIGKILL');
+      stop();
       await exited;
     }
     await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
@@ -57,6 +60,9 @@ export async function launch({ width = 390, height = 760, scale = 1, touch = fal
     throw e;
   }
 }
+
+const MOUSE = { start: 'mousePressed', move: 'mouseMoved', end: 'mouseReleased' };
+const TOUCH = { start: 'touchStart', move: 'touchMove', end: 'touchEnd' };
 
 async function connect(url) {
   const socket = new WebSocket(url);
@@ -129,7 +135,16 @@ async function connect(url) {
     if (!point) throw new Error(`Not visible: ${selector}`);
     return point;
   };
-  const mouse = (type, x, y) => send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+  const mouse = (type, x, y, timestamp) => send('Input.dispatchMouseEvent', { type, x, y, timestamp, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+
+  // points: [[x, y], ...], spread evenly over `ms`. Times are set here, or slow frames would slow the gesture down.
+  const gesture = async (points, ms, at) => {
+    const start = Date.now() / 1000;
+    const time = i => start + (i * ms) / points.length / 1000;
+    await at('start', ...points[0], time(0));
+    for (let i = 1; i < points.length; i++) { await wait(ms / points.length); await at('move', ...points[i], time(i)); }
+    await at('end', ...points.at(-1), time(points.length));
+  };
 
   return {
     send, evaluate, until, goto, wait, errors,
@@ -149,18 +164,10 @@ async function connect(url) {
       await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, text, windowsVirtualKeyCode });
       await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode });
     },
-    // points: [[x, y], ...], spread evenly over `ms`
-    drag: async (points, ms = 200) => {
-      await mouse('mousePressed', ...points[0]);
-      for (const p of points.slice(1)) { await wait(ms / points.length); await mouse('mouseMoved', ...p); }
-      await mouse('mouseReleased', ...points.at(-1));
-    },
-    swipe: async (points, ms = 200) => {
-      const at = ([x, y]) => [{ x, y }];
-      await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(points[0]) });
-      for (const p of points.slice(1)) { await wait(ms / points.length); await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(p) }); }
-      await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    },
+    drag: (points, ms) => gesture(points, ms, (stage, x, y, timestamp) => mouse(MOUSE[stage], x, y, timestamp)),
+    swipe: (points, ms) => gesture(points, ms, (stage, x, y, timestamp) => send('Input.dispatchTouchEvent', {
+      type: TOUCH[stage], touchPoints: stage === 'end' ? [] : [{ x, y }], timestamp,
+    })),
     screenshot: async (file, options = {}) => {
       const { data } = await send('Page.captureScreenshot', { format: 'png', ...options });
       const image = Buffer.from(data, 'base64');

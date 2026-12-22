@@ -28,7 +28,7 @@ Each entry gives the decision, then the reason for it.
 - **`input/`, `render/` and `ui/` sit around it** and only talk to it through its methods and events.
   `util/` holds small general helpers.
 - **Re-branding touches two places.** [brand.js](../site/js/brand.js) has the name, description and copyright line.
-  `themes/` has one file per theme with its colours, scenery and wording. The page repeats the name and copyright
+  `themes/` has one file per theme with its colours, scenery, wording and sounds. The page repeats the name and copyright
   line so they show without scripts, and the check fails if the two differ.
 
 ## Rules and stats
@@ -51,9 +51,24 @@ Each entry gives the decision, then the reason for it.
   pins topple, roll and knock each other over.
 - **It runs in fixed steps, 480 a second.** The same throw gives the same result on any screen, which is fair to
   players and makes it testable. Small steps also stop fast pins passing through each other.
-- **Hook comes from friction.** The first two thirds of the lane are oiled, so a spinning ball slides, then grips
-  and curves late, as on a real lane.
+- **Hook comes from friction.** The first 11 m of the lane are oiled, so a spinning ball slides, then grips
+  and curves late, as on a real lane. Full spin is deliberately too much: thrown straight from one edge, it ends
+  up on the other side.
 - **It is tuned so about 60% of good pocket hits strike.** That rewards aim without making strikes automatic.
+
+## Menus, saving and stats
+
+- **A match is saved after every ball**, so closing the page never loses more than one throw. It holds only which
+  pins stood after each ball, and everything else is worked out from that.
+- **Only finished one-player games count.** Games with bumpers are shown separately.
+- **Everything stays in the browser.** Browsers can clear it, so stats can be saved to a file and loaded again.
+  Loading adds to what is there and never counts a game twice.
+- **Saved data is checked before use**, because it may be damaged, edited or from an older version.
+- **Menus use the browser's own dialogs, forms and tables**, which already work with keyboards and screen readers.
+
+## Sound
+
+- **Sounds are generated as they play**, so there are no audio files. Each theme sets the tone and its short tunes.
 
 ## Graphics
 

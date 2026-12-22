@@ -3,6 +3,8 @@ import { toLaunch } from '../core/throws.js';
 import { clamp, ease, mix } from '../util/math.js';
 
 const START_Z = -2.7;
+const EYE_Y = 1.6;
+const LOOK_Y = -0.5; // low enough to keep the ball above the hint
 const PIN_VIEW_Z = 15.95;
 
 // Decides what the camera sees, from the state of the game.
@@ -10,8 +12,8 @@ export class Director {
   constructor(renderer) {
     this.renderer = renderer;
     this.time = 0;
-    this.goalEye = [0, 1.25, START_Z];
-    this.goalLook = [0, 0.1, 7];
+    this.goalEye = [0, EYE_Y, START_Z];
+    this.goalLook = [0, LOOK_Y, 7];
     this.frame = { eye: [...this.goalEye], look: [...this.goalLook], fov: 0.72 };
   }
 
@@ -22,13 +24,13 @@ export class Director {
 
   behindBall(x, panel) {
     // The step-by-step panel would cover the ball, so look lower to lift it up the screen.
-    this.aimAt([x * 0.6, 1.25, START_Z - (panel ? 0.5 : 0)], [x * 0.3, panel ? -1.1 : 0.1, 7]);
+    this.aimAt([x * 0.6, EYE_Y, START_Z - (panel ? 0.5 : 0)], [x * 0.3, panel ? -1.5 : LOOK_Y, 7]);
   }
 
   follow(ball) {
     const z = clamp(ball.z - 2.6, START_Z, PIN_VIEW_Z);
     const near = ease((z - 8) / (PIN_VIEW_Z - 8));
-    this.aimAt([mix(ball.x * 0.6, 0, near), mix(1.25, 0.67, near), z], [mix(ball.x * 0.3, 0, near), mix(0.1, 0.2, near), mix(z + 9.7, HEADPIN_Z + 0.4, near)]);
+    this.aimAt([mix(ball.x * 0.6, 0, near), mix(EYE_Y, 0.67, near), z], [mix(ball.x * 0.3, 0, near), mix(LOOK_Y, 0.2, near), mix(z + 9.7, HEADPIN_Z + 0.4, near)]);
   }
 
   wander(calm) {
@@ -54,12 +56,12 @@ export class Director {
       frame.eye[i] += (this.goalEye[i] - frame.eye[i]) * close;
       frame.look[i] += (this.goalLook[i] - frame.look[i]) * close;
     }
-    frame.time = this.time;
+    frame.time = game.calm ? 0 : this.time;
     frame.calm = game.calm;
     frame.pins = game.sim.pins;
     frame.ball = game.sim.ball;
     frame.sweep = game.sweep;
-    frame.burst = game.sinceCleared;
+    frame.burst = game.calm ? null : game.sinceCleared;
     frame.guide = game.phase === 'aim' ? toLaunch(values) : null;
     this.renderer.render(frame);
   }

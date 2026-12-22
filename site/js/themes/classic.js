@@ -1,6 +1,7 @@
 import { HEADPIN_Z } from '../core/physics/dimensions.js';
 import { Shapes } from '../render/shapes.js';
 import { alley, hood, lane, roundBall, roundPin, sweepBar } from './kit.js';
+import { poster } from './posters.js';
 
 const RED = '#d62839';
 const CREAM = '#f8ead0';
@@ -17,7 +18,9 @@ function build() {
   for (const side of [-1, 1]) {
     s.box(0.2, 4.2, 26, TEAL, { at: [side * 5, 0, 9] });
     s.box(0.24, 1, 26, CREAM, { at: [side * 4.98, 0, 9] });
-    for (let i = 0; i < 78; i++) for (let r = 0; r < 2; r++) if ((i + r) % 2) s.box(0.26, 0.16, 0.33, '#1d1410', { at: [side * 4.97, 1 + r * 0.16, -3.8 + i * 0.33] });
+    for (let i = 0; i < 78; i++) for (let r = 0; r < 2; r++) if ((i + r) % 2) {
+      s.cutout([[-0.165, 0], [0.165, 0], [0.165, 0.16], [-0.165, 0.16]], '#1d1410', { at: [side * 4.897, 1 + r * 0.16, -3.8 + i * 0.33], turn: [0, side * Math.PI / 2, 0] });
+    }
     s.box(0.28, 0.05, 26, RED, { at: [side * 4.97, 0.98, 9] });
     for (let z = 1; z < 18; z += 3.4) {
       s.cylinder(0.3, 0.05, CHROME, { at: [side * 3.9, 0, z] });
@@ -30,8 +33,10 @@ function build() {
       s.ball(0.15, '#fff0c2', { at: [side * 2.2, 2.42, z], glow: 1 });
     }
     jukebox(s, side * 2.6, HEADPIN_Z + 1.4);
+    for (let i = 0; i < 6; i++) poster(s, side > 0 ? i : i + 3, [side * 4.88, 2.2, 1 + i * 3.2], side * Math.PI / 2);
   }
   s.box(12, 0.1, 30, '#2a8f90', { at: [0, 3.9, 10], glow: 0.35 });
+  [-3.9, -1.35, 1.35, 3.9].forEach((x, i) => poster(s, i, [x, 2.05, back - 0.11]));
   // Starburst clock over the pins
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
@@ -62,6 +67,8 @@ export default {
   id: 'classic',
   name: 'Classic Alley',
   words: { strike: 'Strike!', spare: 'Spare!', gutter: 'Gutter!' },
+  ui: { ink: '#fff6df', panel: '#2a0c10e6', accent: '#ffd166', 'on-accent': '#2a0c10', font: "Georgia, 'Times New Roman', serif" },
+  sound: { wave: 'triangle', pin: 900, ring: 0.07, noise: 0.6, roll: 240, strike: [60, 64, 67, 72, 76, 72, 79], spare: [64, 67, 72], gutter: [55, 51] },
   sky: { top: '#0f5a5c', middle: '#1f8a8c', bottom: '#37b3ae', fog: '#1c6f70', haze: 0.018 },
   light: { from: [-0.35, 1, -0.55], colour: '#8c8069', above: '#a89f92', below: '#6b4a40' },
   gloss: { pin: 0.8, ball: 1, lane: 0.3 },

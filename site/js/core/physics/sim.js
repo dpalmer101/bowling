@@ -29,11 +29,11 @@ const PIN_FLOOR = { bounce: 0.35, grip: 0.32 };
 const PIN_WALL = { bounce: 0.7, grip: 0.2 };
 const PIN_PIT = { bounce: 0.05, grip: 0.9 };
 
-// Oil covers the first two thirds of the lane, so a spinning ball slides first and hooks late.
-const OIL_END = 12.2;
-const OIL_GRIP = 0.035;
-const DRY_GRIP = 0.17;
-const MAX_SPIN = 26;
+// Oil covers the first part of the lane, so a spinning ball slides first and hooks late.
+const OIL_END = 11;
+const OIL_GRIP = 0.05;
+const DRY_GRIP = 0.3;
+const MAX_SPIN = 45;
 
 const SETTLE_LIMIT = 5;
 const HARD_LIMIT = 16;
@@ -42,7 +42,7 @@ const body = (mass, spin, tilt) => ({
   x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0,
   ux: 0, uy: 1, uz: 0, // the pin's own long axis in world space
   im: 1 / mass, is: 1 / spin, it: 1 / tilt,
-  awake: false, still: 0, gone: false, lift: 0, spheres: new Float64Array(SPHERES.length * 3),
+  awake: false, still: 0, gone: false, sunk: false, lift: 0, spheres: new Float64Array(SPHERES.length * 3),
 });
 
 // A fallen pin that is barely rolling will not knock anything else over.
@@ -119,7 +119,8 @@ export class Sim {
     b.vz = Math.cos(angle) * speed;
     // Released sliding, with less forward roll than a true roll.
     b.wx = 0.6 * b.vz / BALL_RADIUS;
-    b.wz = -0.6 * b.vx / BALL_RADIUS - spin * MAX_SPIN;
+    // The square root keeps gentle spin easy to control, while full spin crosses the whole lane.
+    b.wz = -0.6 * b.vx / BALL_RADIUS - spin * Math.sqrt(Math.abs(spin)) * MAX_SPIN;
     this.phase = 'rolling';
   }
 
@@ -226,23 +227,27 @@ export class Sim {
   }
 
   pinAgainstWorld(p) {
-    const floorAt = (x, z, y) => {
-      if (z > DECK_END) return -PIT_DEPTH;
-      return Math.abs(x) > LANE_HALF || y < -0.03 ? -GUTTER_DEPTH : 0;
-    };
+    const floorAt = (x, z) => (z > DECK_END ? -PIT_DEPTH : Math.abs(x) > LANE_HALF ? -GUTTER_DEPTH : 0);
     const surface = p.z > DECK_END ? PIN_PIT : PIN_FLOOR;
     for (let i = 0; i < SPHERES.length; i++) {
       const r = SPHERES[i][1];
       const x = p.spheres[i * 3];
       const y = p.spheres[i * 3 + 1];
       const z = p.spheres[i * 3 + 2];
-      const floor = floorAt(x, z, y);
-      if (y - r < floor) {
+      const side = Math.sign(x);
+      const floor = floorAt(x, z);
+      // The end of the deck and the sides of the lane are walls to a pin that has dropped below them.
+      const end = y < (Math.abs(x) > LANE_HALF ? -GUTTER_DEPTH : 0) ? r + DECK_END - z : 0;
+      const edge = y < 0 && z < DECK_END ? r + LANE_HALF - Math.abs(x) : 0;
+      const atEnd = end > 0 && end < 2 * r;
+      const atEdge = !atEnd && edge > 0 && edge < 2 * r;
+      if (atEnd) this.touch(p, null, 0, 0, 1, x, y, DECK_END, end, PIN_PIT);
+      if (atEdge) this.touch(p, null, side, 0, 0, side * LANE_HALF, y, z, edge, PIN_FLOOR);
+      if (y - r < floor && (y > floor || !(atEnd || atEdge))) {
         const speed = this.touch(p, null, 0, 1, 0, x, floor, z, floor - y + r, surface);
         if (speed < -1.2) this.emit('floor', -speed, x);
       }
       if (Math.abs(x) + r > WALL_X) {
-        const side = Math.sign(x);
         const speed = this.touch(p, null, -side, 0, 0, side * WALL_X, y, z, Math.abs(x) + r - WALL_X, PIN_WALL);
         if (speed < -1) this.emit('wall', -speed, x);
       }
@@ -260,8 +265,8 @@ export class Sim {
       const x = p.x - p.ux * PIN_COM + xx * a + zx * b;
       const y = p.y - p.uy * PIN_COM + xy * a + zy * b;
       const z = p.z - p.uz * PIN_COM + xz * a + zz * b;
-      const floor = floorAt(x, z, y);
-      if (y < floor) this.touch(p, null, 0, 1, 0, x, floor, z, floor - y, surface);
+      const floor = floorAt(x, z);
+      if (y < floor && y > floor - 0.03) this.touch(p, null, 0, 1, 0, x, floor, z, floor - y, surface);
     }
   }
 
@@ -373,6 +378,9 @@ export class Sim {
     const drag = 1 - 0.5 * STEP;
     p.wx *= drag; p.wy *= drag; p.wz *= drag;
     p.x += p.vx * STEP; p.y += p.vy * STEP; p.z += p.vz * STEP;
+    // Other pins can still throw a fallen one upwards, so once it is down it is held down.
+    p.sunk ||= p.y < 0 && (p.z > DECK_END || Math.abs(p.x) > LANE_HALF);
+    if (p.sunk && p.y > 0) { p.y = 0; p.vy = Math.min(0, p.vy); }
     turnBody(p, STEP);
     this.placeSpheres(p);
     const motion = p.vx * p.vx + p.vy * p.vy + p.vz * p.vz + 0.02 * (p.wx * p.wx + p.wy * p.wy + p.wz * p.wz);

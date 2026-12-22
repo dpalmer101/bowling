@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BALL_RADIUS, HEADPIN_Z, LANE_HALF } from '../../site/js/core/physics/dimensions.js';
+import { BALL_RADIUS, DECK_END, HEADPIN_Z, LANE_HALF, PIT_END, WALL_X } from '../../site/js/core/physics/dimensions.js';
 import { Sim } from '../../site/js/core/physics/sim.js';
 import { MAX_ANGLE, MAX_X, SPEED_RANGE } from '../../site/js/core/throws.js';
 import { FULL, count } from '../../site/js/core/rules/frames.js';
@@ -89,6 +89,25 @@ test('every kind of throw finishes with sensible numbers', () => {
   }
 });
 
+test('a pin that drops into the pit or a gutter stays there', () => {
+  for (let i = 0; i < 80; i++) {
+    const sim = new Sim({ bumpers: i % 5 === 0 });
+    sim.throw(at((i % 21 - 10) * 4, 6 + i % 5));
+    const inPit = new Set();
+    const inGutter = new Set();
+    while (sim.phase === 'rolling') {
+      sim.step();
+      for (const p of sim.pins) {
+        if (p.z > DECK_END && p.y < -0.1) inPit.add(p);
+        else if (p.z < DECK_END && Math.abs(p.x) > LANE_HALF && p.y < -0.01) inGutter.add(p);
+        if (inPit.has(p)) assert.ok(p.y <= 0.001 && p.z >= DECK_END - 0.001, `throw ${i}: left the pit`);
+        if (inGutter.has(p)) assert.ok(p.y <= 0.001 && (p.z >= DECK_END || Math.abs(p.x) >= LANE_HALF - 0.001), `throw ${i}: left the gutter`);
+        assert.ok(Math.abs(p.x) < WALL_X && p.z < PIT_END, `throw ${i}: went through a wall`);
+      }
+    }
+  }
+});
+
 test('pins lying head to head touch', () => {
   const sim = new Sim();
   const [p, q] = sim.pins;
@@ -99,4 +118,15 @@ test('pins lying head to head touch', () => {
   sim.used = 0;
   sim.pinAgainstPin(p, q);
   assert.equal(sim.used, 1);
+});
+
+test('full spin crosses the lane at any speed, and gentle spin does not', () => {
+  const finalX = (speed, spin) => {
+    const sim = new Sim({ rack: 0 });
+    sim.throw({ x: MAX_X, angle: 0, speed, spin });
+    while (sim.phase === 'rolling' && sim.ball.z < HEADPIN_Z) sim.step();
+    return sim.ball.x;
+  };
+  for (const speed of [SPEED_RANGE[0], 8, SPEED_RANGE[1]]) assert.ok(finalX(speed, -1) < -0.35, `${speed} m/s ended at ${finalX(speed, -1)}`);
+  assert.ok(finalX(8, -0.25) > 0 && finalX(8, -0.25) < 0.3);
 });

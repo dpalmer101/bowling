@@ -6,7 +6,7 @@ const KEEP = 1000; // milliseconds of movement
 
 // Turns pointer, keyboard and on-screen button input into throws. `onThrow` gets the finished throw.
 export class Controls {
-  constructor(surface, { onThrow, onSkip, onPause }) {
+  constructor(surface, { onThrow, onSkip, onPause, blocked }) {
     this.surface = surface;
     this.enabled = false;
     this.steps = new StepThrow();
@@ -17,6 +17,7 @@ export class Controls {
     this.onThrow = onThrow;
     this.onSkip = onSkip;
     this.onPause = onPause;
+    this.blocked = blocked; // returns true while something covers the lane
 
     surface.addEventListener('pointerdown', e => this.down(e));
     surface.addEventListener('pointermove', e => this.move(e));
@@ -28,6 +29,11 @@ export class Controls {
   }
 
   get values() { return this.steps.values; }
+
+  setButtons(only) {
+    this.buttonsOnly = only;
+    if (only) this.mode = 'steps';
+  }
 
   enable() {
     this.enabled = true;
@@ -50,8 +56,9 @@ export class Controls {
   down(e) {
     if (e.button || this.pointer !== null) return;
     if (!this.enabled) { this.onSkip(); return; }
-    this.pointer = e.pointerId;
     this.surface.setPointerCapture?.(e.pointerId);
+    if (this.buttonsOnly) return;
+    this.pointer = e.pointerId;
     this.mode = 'swipe';
     this.points = [{ x: e.clientX, y: e.clientY, t: e.timeStamp }];
     this.grab = { x: e.clientX, position: this.values.position, lowest: e.clientY };
@@ -80,13 +87,14 @@ export class Controls {
   }
 
   keyDown(e) {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || this.blocked()) return;
     if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+      e.preventDefault(); // or this same Escape press would close the pause dialog again
       if (!e.repeat) this.onPause();
       return;
     }
     // Leave Space and Enter alone when a button has the focus.
-    const onButton = e.target instanceof Element && e.target.closest('button, input, select, a, summary');
+    const onButton = e.target instanceof Element && e.target.closest('button, input, a, summary');
     if (e.key === ' ' || e.key === 'Enter') {
       if (onButton) return;
       e.preventDefault();
