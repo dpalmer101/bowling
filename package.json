@@ -13,6 +13,8 @@
     "check": "node tools/check.js",
     "test:unit": "node --test \"test/unit/*.test.js\"",
     "test:browser": "node --test --test-concurrency=2 \"test/browser/*.test.js\"",
-    "test": "npm run check && npm run test:unit && npm run test:browser"
+    "test": "npm run check && npm run test:unit && npm run test:browser",
+    "gallery": "node tools/gallery.js",
+    "icons": "node tools/icons.js"
   }
 }

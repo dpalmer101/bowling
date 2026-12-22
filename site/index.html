@@ -6,7 +6,12 @@
   <title>Bowling</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="A browser-based ten-pin bowling game.">
-  <link rel="icon" href="data:,">
+  <meta name="theme-color" content="#2a0c10">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="stylesheet" href="css/style.css">
   <script type="module" src="js/main.js"></script>
 </head>
@@ -107,6 +112,8 @@
     <p>Drag the ball sideways to move it. Swipe up to throw: the angle sets the direction and a faster swipe throws harder. Curve the swipe and the ball spins back the other way.</p>
     <h3>Keyboard</h3>
     <p>Use the left and right arrows to set the position, then press Space. Set the direction the same way, then press Space to stop the speed and spin meters. Backspace goes back a step, and Escape pauses.</p>
+    <h3>Add to your Home Screen</h3>
+    <p>On iPhone, open the game in Safari, tap Share, then Add to Home Screen. On Android, open the Chrome menu and tap Add to Home screen or Install app. It then works without a connection.</p>
     <h3>Scoring</h3>
     <p>You get two balls to knock down ten pins in each of ten frames. A strike (X) clears them with one ball and adds the pins from your next two. A spare (/) takes both balls and adds the pins from your next one. A strike or spare in the last frame earns bonus balls. A circled number is a split.</p>
     <button type="button" class="primary" data-close>Done</button>

@@ -86,6 +86,7 @@ test('damaged saved data is ignored', async () => {
 
 test('settings and names are remembered', async () => {
   await open();
+  await type('#players input', 'Ann');
   await click('[data-open=settings]');
   await click('[data-setting=sound]');
   await click('[data-setting=buttons]');

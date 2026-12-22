@@ -27,9 +27,9 @@ Each entry gives the decision, then the reason for it.
   browser, so all of it is tested in Node. [tools/check.js](../tools/check.js) enforces this.
 - **`input/`, `render/` and `ui/` sit around it** and only talk to it through its methods and events.
   `util/` holds small general helpers.
-- **Re-branding touches two places.** [brand.js](../site/js/brand.js) has the name, description and copyright line.
-  `themes/` has one file per theme with its colours, scenery, wording and sounds. The page repeats the name and copyright
-  line so they show without scripts, and the check fails if the two differ.
+- **Re-branding stays out of the game's logic.** [brand.js](../site/js/brand.js) has the name, description and copyright line.
+  `themes/` has one file per theme with its colours, scenery, wording and sounds. The page and the
+  install file repeat some of these, and the check fails if they differ. The app icon is `site/icons/icon.svg`.
 
 ## Rules and stats
 
@@ -41,7 +41,6 @@ Each entry gives the decision, then the reason for it.
 - **There are no foot fouls**, because there is no bowler to step over the line.
 - **Only finished solo games count towards stats.** Bumper games are flagged so they can be shown separately.
 - **Strike rate includes the tenth-frame bonus balls**, but the first-ball chart counts one ball per frame.
-- **Saved and imported games are checked against the rules**, because anyone can edit them.
 
 ## Physics
 
@@ -54,17 +53,19 @@ Each entry gives the decision, then the reason for it.
 - **Hook comes from friction.** The first 11 m of the lane are oiled, so a spinning ball slides, then grips
   and curves late, as on a real lane. Full spin is deliberately too much: thrown straight from one edge, it ends
   up on the other side.
+- **Pins that fall into the pit or a gutter stay there.** The sides of the lane and the end of the deck are solid below
+  lane level, and a fallen pin is held down if another one hits it.
 - **It is tuned so about 60% of good pocket hits strike.** That rewards aim without making strikes automatic.
 
 ## Menus, saving and stats
 
-- **A match is saved after every ball**, so closing the page never loses more than one throw. It holds only which
-  pins stood after each ball, and everything else is worked out from that.
-- **Only finished one-player games count.** Games with bumpers are shown separately.
+- **A match is saved after every ball**, so closing the page never loses more than one throw. It holds which
+  pins stood after each ball, with its speed and spin, and everything else is worked out from that.
 - **Everything stays in the browser.** Browsers can clear it, so stats can be saved to a file and loaded again.
   Loading adds to what is there and never counts a game twice.
 - **Saved data is checked before use**, because it may be damaged, edited or from an older version.
-- **Menus use the browser's own dialogs, forms and tables**, which already work with keyboards and screen readers.
+- **Menus are built on standard dialogs, forms and tables**, which already work with keyboards and screen readers.
+  Pop-up questions, theme choices and scroll bars are drawn by the game, so they match the theme on every device.
 
 ## Sound
 
@@ -72,9 +73,9 @@ Each entry gives the decision, then the reason for it.
 
 ## Graphics
 
-- **WebGL 2 is used directly.** Each theme's scenery is a single mesh, so a frame needs about 40 draw calls.
+- **WebGL 2 is used directly.** Each theme's scenery is a single mesh, so a frame needs about 40 to 55 draw calls.
 - **The shiny lane is the scene drawn again upside down** below a slightly see-through floor.
-- **There are no image files.** Colours are stored in the meshes, and skies and particles are made in shaders.
+- **The game itself uses no image files**, only the app icons are pictures. Colours are stored in the meshes, and skies and particles are made in shaders.
 
 ## Controls
 
@@ -82,3 +83,36 @@ Each entry gives the decision, then the reason for it.
   drag the ball into place first.
 - **The keyboard and on-screen buttons set one thing at a time**, with moving meters for speed and spin.
   Every input produces the same four numbers, so the rest of the game does not know which was used.
+
+## Phones and offline play
+
+- **It installs from the browser**, with no app store. A small service worker stores every file on the first visit.
+- **Each release gets its own complete copy**, named after its commit, so old and new files never mix. An update
+  downloads while the old version is open, and shows the time after that.
+- **The list of files to store is written out by hand**, and the check fails if it is wrong.
+
+## Accessibility
+
+- Every throw can be made with a keyboard or with on-screen buttons, and the moving meters can be turned off.
+- Reduce motion follows the device's setting unless the player changes it. It stops the scenery, slow motion,
+  confetti and pop-up effects.
+- Results and turns are announced to screen readers. Colour is never the only signal.
+
+## Performance
+
+| Target | How it is checked |
+| --- | --- |
+| Under 1 MB to download | `npm run check` (currently about 180 kB) |
+| No memory growth over 20 games | `test/browser/memory.test.js` allows less than 1 MB |
+| 60 frames a second | Measured by hand: a steady 60 in all four themes on an Apple M5 Pro. Not yet measured on a phone |
+
+Drawing a frame creates almost no temporary objects, so the browser rarely has to stop to clean up. Each time a
+theme loads, the game times its first few seconds of frames. If they are slow it lowers the drawing resolution, but only
+if that helps.
+
+## Testing
+
+- **No test packages.** Tests use Node's own runner, and a small client in `tools/chrome.js` drives Chrome.
+- **Unit tests** cover everything in `core/`. **Browser tests** play the real page, including without a connection.
+- **The gallery is made by a script** that plays the game, so its pictures can always be retaken. Animations are
+  Chrome's own WebP frames joined together by `tools/webp.js`.
