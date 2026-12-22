@@ -77,7 +77,7 @@ export default {
   id: 'frozen',
   name: 'Frozen Peak',
   words: { strike: 'Ice one!', spare: 'Cool!', gutter: 'Brrr!' },
-  ui: { ink: '#eefaff', panel: '#0e2f50e6', accent: '#ffb35c', 'on-accent': '#0e2f50', font: "'Trebuchet MS', 'Avenir Next', sans-serif" },
+  ui: { floor: '#a7e0f4', ink: '#eefaff', panel: '#0e2f50e6', accent: '#ffb35c', 'on-accent': '#0e2f50', font: "'Trebuchet MS', 'Avenir Next', sans-serif" },
   sound: { wave: 'sine', pin: 1500, ring: 0.16, noise: 0.35, roll: 520, strike: [76, 79, 83, 88, 91], spare: [79, 83, 86], gutter: [67, 62] },
   sky: { top: '#0b1d4d', middle: '#1c4f86', bottom: '#8fd6d9', fog: '#a9dbe6', haze: 0.013, aurora: 1, stars: 0.9 },
   light: { from: [-0.5, 1, -0.6], colour: '#8d9aa0', above: '#8fa3ba', below: '#5c7a9a' },

@@ -61,10 +61,11 @@ void main() {
 }`];
 
 export const SKY = [`${HEAD}
+uniform float uFramed;
 out vec2 vAt;
 void main() {
-  vAt = vec2(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0);
-  gl_Position = vec4(vAt, 0.9999, 1.0);
+  vAt = vec2(gl_VertexID == 1 ? 7.0 : -1.0, gl_VertexID == 2 ? 5.0 : -3.0);
+  gl_Position = vec4(vAt.x, vAt.y * uFramed + 1.0 - uFramed, 0.9999, 1.0);
 }`, `${HEAD}
 uniform vec3 uTop, uMiddle, uBottom;
 uniform vec4 uCamera; // tan(fov/2) * aspect, tan(fov/2), pitch, yaw
